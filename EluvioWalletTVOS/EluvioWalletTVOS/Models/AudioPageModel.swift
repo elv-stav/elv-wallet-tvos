@@ -8,12 +8,10 @@
 import Foundation
 
 struct AudioPageModel: Codable {
-    var page : Int
-    var start : TimeInterval
-    var startString : String? = ""
-    var startSeconds: TimeInterval {
-        return start / 1000.0
-    }
+  var page: Int
+  var start: TimeInterval
+  var startString: String? = ""
+  var startSeconds: TimeInterval {
+    return start / 1000.0
+  }
 }
-
-

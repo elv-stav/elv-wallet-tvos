@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bitfwdcommunity/RLPSwift.git",
       "state" : {
-        "branch" : "master",
-        "revision" : "3f6dbdfcd0a8ed0a3d650f67779802a652e58c44"
+        "branch" : "main",
+        "revision" : "068c35a18258a4197ae9ae4144f699903db26734"
       }
     },
     {
@@ -134,6 +134,15 @@
       "state" : {
         "revision" : "1d2c51af433eadb5f904904554422d7bc476c167",
         "version" : "5.4.0"
+      }
+    },
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
+      "state" : {
+        "revision" : "c5d11a805e765f52ba34ec7284bd4fcd6ba68615",
+        "version" : "1.7.0"
       }
     },
     {
