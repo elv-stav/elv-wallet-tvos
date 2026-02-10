@@ -1,0 +1,133 @@
+import Alamofire
+import Foundation
+import Observation
+
+@Observable
+class FabricConfigStore {
+
+  var config: FabricConfiguration
+
+  init(networkStore: NetworkStore) {
+    config = defaultConfig(for: networkStore.selectedNetwork)
+    Task {
+      repeat {
+        do {
+          if let config = await fetchConfig(for: networkStore.selectedNetwork) {
+            self.config = config
+            debugPrint("New config fetched: \(config)")
+          }
+          try await Task.sleep(for: .minutes(3))  // This throws if task is cancelled
+        } catch {
+          break
+        }
+      } while !Task.isCancelled
+    }
+  }
+
+  private func fetchConfig(for network: AppMode) async -> FabricConfiguration? {
+    guard let url = APP_CONFIG.network[network.rawValue]?.config_url else { return nil }
+    let result = await AF.request(url)
+      .serializingDecodable(FabricConfiguration.self)
+      .result
+    switch result {
+    case .success(let value):
+      return value
+    default:
+      print("Failed to fetch config")
+      return nil
+    }
+  }
+}
+
+// Create a default config so we never have to wait on it during startup - it should immediately be replaced by one fetched from server
+private func defaultConfig(for network: AppMode) -> FabricConfiguration {
+  switch network {
+  case .main:
+    return FabricConfiguration(
+      nodeID: "inod2cFoGLUCfP9WFAKf6PrsQ1tXDTpW",
+      network: Network(
+        seedNodes: SeedNodes(
+          fabricAPI: [
+            "https://host-76-74-91-6.contentfabric.io",
+            "https://host-76-74-28-232.contentfabric.io",
+            "https://host-76-74-91-10.contentfabric.io",
+          ],
+          ethereumAPI: [
+            "https://host-76-74-91-2.contentfabric.io/eth/",
+            "https://host-76-74-91-8.contentfabric.io/eth/",
+            "https://host-76-74-91-11.contentfabric.io/eth/",
+          ]
+        ),
+        services: Services(
+          authorityService: [
+            "https://host-76-74-28-232.contentfabric.io/as",
+            "https://host-76-74-29-8.contentfabric.io/as",
+            "https://host-76-74-29-40.contentfabric.io/as",
+          ],
+          ethereumAPI: [
+            "https://host-76-74-91-2.contentfabric.io/eth/",
+            "https://host-76-74-91-8.contentfabric.io/eth/",
+            "https://host-76-74-91-11.contentfabric.io/eth/",
+          ],
+          fabricAPI: [
+            "https://host-76-74-91-6.contentfabric.io",
+            "https://host-76-74-28-232.contentfabric.io",
+            "https://host-76-74-91-10.contentfabric.io",
+          ],
+          search: [
+            "https://host-76-74-29-4.contentfabric.io/",
+            "https://host-76-74-29-35.contentfabric.io/",
+          ]
+        )
+      ),
+      qspace: Qspace(
+        id: "ispc2RUoRe9eR2v33HARQUVSp1rYXzw1",
+        version: "BaseContentSpace20191203120000PO",
+        type: "Ethereum",
+        names: ["main"]
+      ),
+    )
+  case .demo:
+    return FabricConfiguration(
+      nodeID: "inod4T4nRPqKa3MK8JrP89Ghggio2eWQ",
+      network: Network(
+        seedNodes: SeedNodes(
+          fabricAPI: [
+            "https://host-76-74-28-233.contentfabric.io",
+            "https://host-76-74-28-235.contentfabric.io",
+            "https://host-76-74-28-227.contentfabric.io",
+          ],
+          ethereumAPI: [
+            "https://host-76-74-28-235.contentfabric.io/eth/",
+            "https://host-76-74-28-227.contentfabric.io/eth/",
+            "https://host-76-74-28-233.contentfabric.io/eth/",
+          ]
+        ),
+        services: Services(
+          authorityService: [
+            "https://host-76-74-28-227.contentfabric.io/as"
+          ],
+          ethereumAPI: [
+            "https://host-76-74-28-235.contentfabric.io/eth/",
+            "https://host-76-74-28-227.contentfabric.io/eth/",
+            "https://host-76-74-28-233.contentfabric.io/eth/",
+          ],
+          fabricAPI: [
+            "https://host-76-74-28-233.contentfabric.io",
+            "https://host-76-74-28-235.contentfabric.io",
+            "https://host-76-74-28-227.contentfabric.io",
+          ],
+          search: [
+            "https://host-154-14-192-77.contentfabric.io/"
+          ]
+        )
+      ),
+      qspace: Qspace(
+        id: "ispc3ANoVSzNA3P6t7abLR69ho5YPPZU",
+        version: "BaseContentSpace20191203120000PO",
+        type: "Ethereum",
+        names: ["demov3", "dv3"]
+      ),
+    )
+  }
+}

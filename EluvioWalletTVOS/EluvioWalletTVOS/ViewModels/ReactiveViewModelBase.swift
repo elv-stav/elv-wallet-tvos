@@ -19,9 +19,9 @@ class ReactiveViewModelBase: ObservableObject {
   var cancellables = Set<AnyCancellable>()
 
   /// Reference to the store container
-  var stores: StoreContainer {
-    return StoreContainer.shared
-  }
+//  var stores: StoreContainer {
+//    return StoreContainer.shared
+//  }
 
   /// Loading state - set by subclasses
   @Published var isLoading: Bool = false
@@ -91,25 +91,25 @@ class MediaPropertiesReactiveViewModel: ReactiveViewModelBase {
   }
 
   override func setupSubscriptions() {
-    guard fabric != nil else { return }
-    hasSubscribed = true
-    cancellables.removeAll()
-
-    // Observe media properties from store
-    stores.mediaPropertyStore
-      .observeProperties(forceRefresh: false)
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] properties in
-        self?.properties = properties
-        self?.transformToViewModels(properties)
-      }
-      .store(in: &cancellables)
-
-    // Observe loading state
-    stores.mediaPropertyStore.$loadingStates
-      .map { $0["fetchProperties"] ?? false }
-      .receive(on: DispatchQueue.main)
-      .assign(to: &$isLoading)
+//    guard fabric != nil else { return }
+//    hasSubscribed = true
+//    cancellables.removeAll()
+//
+//    // Observe media properties from store
+//    stores.mediaPropertyStore
+//      .observeProperties(forceRefresh: false)
+//      .receive(on: DispatchQueue.main)
+//      .sink { [weak self] properties in
+//        self?.properties = properties
+//        self?.transformToViewModels(properties)
+//      }
+//      .store(in: &cancellables)
+//
+//    // Observe loading state
+//    stores.mediaPropertyStore.$loadingStates
+//      .map { $0["fetchProperties"] ?? false }
+//      .receive(on: DispatchQueue.main)
+//      .assign(to: &$isLoading)
   }
 
   private func transformToViewModels(_ properties: [MediaProperty]) {
@@ -132,15 +132,15 @@ class MediaPropertiesReactiveViewModel: ReactiveViewModelBase {
 
   /// Refresh properties from network
   func refresh() {
-    guard fabric != nil else { return }
-    if !hasSubscribed {
-      setupSubscriptions()
-      return  // setupSubscriptions already observes, don't add another subscription
-    }
-    // Just trigger a fetch - the existing subscription will receive the update
-    Task {
-      try? await stores.mediaPropertyStore.fetchPropertiesIfNeeded(forceRefresh: true)
-    }
+//    guard fabric != nil else { return }
+//    if !hasSubscribed {
+//      setupSubscriptions()
+//      return  // setupSubscriptions already observes, don't add another subscription
+//    }
+//    // Just trigger a fetch - the existing subscription will receive the update
+//    Task {
+//      try? await stores.mediaPropertyStore.fetchPropertiesIfNeeded(forceRefresh: true)
+//    }
   }
 }
 
@@ -156,20 +156,20 @@ class NFTsReactiveViewModel: ReactiveViewModelBase {
 
   override func setupSubscriptions() {
     // Observe user NFTs from store
-    stores.contentStore
-      .observeUserNfts(forceRefresh: false)
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] nfts in
-        self?.nfts = nfts
-        self?.groupByCollection(nfts)
-      }
-      .store(in: &cancellables)
-
-    // Observe loading state
-    stores.contentStore.$loadingStates
-      .map { $0["fetchUserNfts"] ?? false }
-      .receive(on: DispatchQueue.main)
-      .assign(to: &$isLoading)
+//    stores.contentStore
+//      .observeUserNfts(forceRefresh: false)
+//      .receive(on: DispatchQueue.main)
+//      .sink { [weak self] nfts in
+//        self?.nfts = nfts
+//        self?.groupByCollection(nfts)
+//      }
+//      .store(in: &cancellables)
+//
+//    // Observe loading state
+//    stores.contentStore.$loadingStates
+//      .map { $0["fetchUserNfts"] ?? false }
+//      .receive(on: DispatchQueue.main)
+//      .assign(to: &$isLoading)
   }
 
   private func groupByCollection(_ nfts: [NFTModel]) {
@@ -186,14 +186,14 @@ class NFTsReactiveViewModel: ReactiveViewModelBase {
 
   /// Refresh NFTs from network
   func refresh() {
-    stores.contentStore
-      .observeUserNfts(forceRefresh: true)
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] nfts in
-        self?.nfts = nfts
-        self?.groupByCollection(nfts)
-      }
-      .store(in: &cancellables)
+//    stores.contentStore
+//      .observeUserNfts(forceRefresh: true)
+//      .receive(on: DispatchQueue.main)
+//      .sink { [weak self] nfts in
+//        self?.nfts = nfts
+//        self?.groupByCollection(nfts)
+//      }
+//      .store(in: &cancellables)
   }
 }
 
@@ -202,33 +202,33 @@ class NFTsReactiveViewModel: ReactiveViewModelBase {
 /// ViewModel for observing authentication state
 class AuthReactiveViewModel: ReactiveViewModelBase {
   /// Current auth state
-  @Published var authState: AuthState = .unauthenticated
+  @Published var authState = false
 
   /// User profile
   @Published var userProfile: ProfileModel?
 
   /// Convenience property
   var isAuthenticated: Bool {
-    authState.isAuthenticated
+    authState
   }
 
   override func setupSubscriptions() {
     // Observe auth state
-    stores.authStore
-      .observeAuthState()
-      .receive(on: DispatchQueue.main)
-      .assign(to: &$authState)
-
-    // Observe user profile
-    stores.authStore
-      .observeUserProfile()
-      .receive(on: DispatchQueue.main)
-      .assign(to: &$userProfile)
+//    stores.authStore
+//      .observeAuthState()
+//      .receive(on: DispatchQueue.main)
+//      .assign(to: &$authState)
+//
+//    // Observe user profile
+//    stores.authStore
+//      .observeUserProfile()
+//      .receive(on: DispatchQueue.main)
+//      .assign(to: &$userProfile)
   }
 
   /// Start logout
   func logout() {
-    stores.authStore.logout()
+//    stores.authStore.logout()
   }
 }
 
@@ -256,29 +256,29 @@ class PropertyDetailReactiveViewModel: ReactiveViewModelBase {
 
   override func setupSubscriptions() {
     // Observe the specific property
-    stores.mediaPropertyStore
-      .observeProperty(propertyId: propertyId, forceRefresh: false)
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] property in
-        self?.property = property
-        self?.mainPage = property?.main_page
-
-        // If we have section IDs, observe them
-        if let sectionIds = property?.main_page?.sections, !sectionIds.isEmpty {
-          self?.observeSections(sectionIds: sectionIds)
-        }
-      }
-      .store(in: &cancellables)
+//    stores.mediaPropertyStore
+//      .observeProperty(propertyId: propertyId, forceRefresh: false)
+//      .receive(on: DispatchQueue.main)
+//      .sink { [weak self] property in
+//        self?.property = property
+//        self?.mainPage = property?.main_page
+//
+//        // If we have section IDs, observe them
+//        if let sectionIds = property?.main_page?.sections, !sectionIds.isEmpty {
+//          self?.observeSections(sectionIds: sectionIds)
+//        }
+//      }
+//      .store(in: &cancellables)
   }
 
   private func observeSections(sectionIds: [String]) {
-    stores.mediaPropertyStore
-      .observeSections(propertyId: propertyId, sectionIds: sectionIds, forceRefresh: false)
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] sections in
-        self?.sections = sections
-      }
-      .store(in: &cancellables)
+//    stores.mediaPropertyStore
+//      .observeSections(propertyId: propertyId, sectionIds: sectionIds, forceRefresh: false)
+//      .receive(on: DispatchQueue.main)
+//      .sink { [weak self] sections in
+//        self?.sections = sections
+//      }
+//      .store(in: &cancellables)
   }
 
   /// Refresh property data
@@ -286,13 +286,13 @@ class PropertyDetailReactiveViewModel: ReactiveViewModelBase {
     // Clear cancellables and re-subscribe with forceRefresh
     cancellables.removeAll()
 
-    stores.mediaPropertyStore
-      .observeProperty(propertyId: propertyId, forceRefresh: true)
-      .receive(on: DispatchQueue.main)
-      .sink { [weak self] property in
-        self?.property = property
-        self?.mainPage = property?.main_page
-      }
-      .store(in: &cancellables)
+//    stores.mediaPropertyStore
+//      .observeProperty(propertyId: propertyId, forceRefresh: true)
+//      .receive(on: DispatchQueue.main)
+//      .sink { [weak self] property in
+//        self?.property = property
+//        self?.mainPage = property?.main_page
+//      }
+//      .store(in: &cancellables)
   }
 }

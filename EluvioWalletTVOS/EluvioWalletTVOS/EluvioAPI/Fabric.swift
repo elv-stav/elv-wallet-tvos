@@ -2457,15 +2457,6 @@ class Fabric: ObservableObject {
     return nil
   }
 
-  /// Move this to ElvLive class
-  func getTenants() async throws -> JSON {
-    print("getTenants")
-    let objectId = try getNetworkConfig().main_obj_id
-    // let libraryId = try self.getNetworkConfig().main_obj_lib_id
-    let metadataSubtree = "public/asset_metadata/tenants"
-    return try await contentObjectMetadata(id: objectId, metadataSubtree: metadataSubtree)
-  }
-
   func createStaticToken() -> String {
     do {
       let qspaceId = try getContentSpaceId()

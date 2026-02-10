@@ -72,12 +72,10 @@ struct FabricConfiguration: Codable {
   let nodeID: String
   let network: Network
   let qspace: Qspace
-  let fabricVersion: String
 
   enum CodingKeys: String, CodingKey {
     case nodeID = "node_id"
     case network, qspace
-    case fabricVersion = "fabric_version"
   }
 
   func getQspaceId() -> String {
@@ -101,12 +99,10 @@ struct FabricConfiguration: Codable {
 
 struct Network: Codable {
   let seedNodes: SeedNodes
-  let apiVersions: [Int]
   let services: Services
 
   enum CodingKeys: String, CodingKey {
     case seedNodes = "seed_nodes"
-    case apiVersions = "api_versions"
     case services
   }
 }
@@ -139,16 +135,5 @@ struct Services: Codable {
 
 struct Qspace: Codable {
   let id, version, type: String
-  let ethereum: Ethereum
   let names: [String]
-}
-
-// MARK: - Ethereum
-
-struct Ethereum: Codable {
-  let networkID: Int
-
-  enum CodingKeys: String, CodingKey {
-    case networkID = "network_id"
-  }
 }

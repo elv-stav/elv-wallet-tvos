@@ -24,7 +24,6 @@ class EluvioAPI: ObservableObject {
     UIDevice.current.identifierForVendor!.uuidString
   }
 
-  /// static var NONCE = "TESTNONCE"
   static var NONCE_HASHED: String {
     let hashedData = SHA512.hash(data: NONCE.data(using: .utf8)!)
     return hashedData.compactMap { String(format: "%02x", $0) }.joined()
@@ -61,18 +60,6 @@ class EluvioAPI: ObservableObject {
       }
     })
     .store(in: &cancellables)
-
-    // Configure reactive store container (deferred store creation)
-    StoreContainer.shared.configure(
-      fabric: fabric,
-      accountManager: accountManager,
-      devMode: devMode
-    )
-    // tokenRefreshHandler is set lazily when stores are first accessed
-    // to avoid creating ReactiveCacheManager instances during init
-    StoreContainer.shared.tokenRefreshHandler = { [weak self] in
-      await self?.refreshFabricToken()
-    }
   }
 
   func isCustomApp() -> Bool {
@@ -106,8 +93,6 @@ class EluvioAPI: ObservableObject {
   func setDevMode(devMode: Bool) {
     UserDefaults.standard.set(devMode, forKey: "api_devmode")
     self.devMode = devMode
-    StoreContainer.shared.mediaPropertyStore.devMode = devMode
-    StoreContainer.shared.mediaPropertyStore.clearCache()
     needsRefresh()
   }
 
@@ -143,7 +128,6 @@ class EluvioAPI: ObservableObject {
   func signOut() {
     accountManager.signOut()
     fabric.reset()
-    StoreContainer.shared.clearAllCaches()
   }
 
   /// TODO:

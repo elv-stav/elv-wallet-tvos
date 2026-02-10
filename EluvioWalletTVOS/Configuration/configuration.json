@@ -6,8 +6,6 @@
     "network": {
       "demo": {
           "config_url": "https://dv3.glb.contentfabric.io/config",
-          "main_obj_id": "iq__2gkNh8CCZqFFnoRpEUmz7P3PaBQG",
-          "main_obj_lib_id": "ilib36Wi5fJDLXix8ckL7ZfaAJwJXWGD",
           "public_token":"eyJxc3BhY2VfaWQiOiJpc3BjM0FOb1ZTek5BM1A2dDdhYkxSNjlobzVZUFBaVSJ9",
           "state_store_urls": ["https://appsvc.svc.eluv.io"],
           "badger_address": "0x39e9d567137217e8f7dae73bf168db28d242bb31",
@@ -20,8 +18,6 @@
       },
       "main": {
           "config_url":"https://main.net955305.contentfabric.io/config",
-          "main_obj_id": "iq__suqRJUt2vmXsyiWS5ZaSGwtFU9R",
-          "main_obj_lib_id": "ilib2GdaYEFxB7HyLPhSDPKMyPLhV8x9",
           "public_token": "eyJxc3BhY2VfaWQiOiJpc3BjMlJVb1JlOWVSMnYzM0hBUlFVVlNwMXJZWHp3MSJ9Cg==",
           "state_store_urls": ["https://appsvc.svc.eluv.io"],
           "wallet_url": "https://wallet.contentfabric.io",

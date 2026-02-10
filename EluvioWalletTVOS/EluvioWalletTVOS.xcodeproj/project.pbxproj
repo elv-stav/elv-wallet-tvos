@@ -22,7 +22,6 @@
 		B0D839572DDBE88300CDC7BB /* MUXSDKStats in Frameworks */ = {isa = PBXBuildFile; productRef = B0D839562DDBE88300CDC7BB /* MUXSDKStats */; };
 		B0D8395A2DDE4CDC00CDC7BB /* VarInt in Frameworks */ = {isa = PBXBuildFile; productRef = B0D839592DDE4CDC00CDC7BB /* VarInt */; };
 		B0D839642DDF2C8700CDC7BB /* JsonRPC in Frameworks */ = {isa = PBXBuildFile; productRef = B0D839632DDF2C8700CDC7BB /* JsonRPC */; };
-		B0E60F7E29CD63B60079661E /* configuration.json in Resources */ = {isa = PBXBuildFile; fileRef = B0E60F7D29CD63B50079661E /* configuration.json */; };
 		B0E60F9229CD84160079661E /* Auth0 in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9129CD84160079661E /* Auth0 */; };
 		B0E60F9529CD84420079661E /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9429CD84420079661E /* Alamofire */; };
 		B0E60F9829CD84900079661E /* SwiftEventBus in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9729CD84900079661E /* SwiftEventBus */; };
@@ -88,7 +87,6 @@
 		B0A2FD002ACC98B500AC825D /* Fabric_bak.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fabric_bak.swift; sourceTree = "<group>"; };
 		B0D53D6F2AE754E900E0A82E /* VuduPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuduPage.swift; sourceTree = "<group>"; };
 		B0E60F6C29CC23510079661E /* EluvioWalletTVOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EluvioWalletTVOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B0E60F7D29CD63B50079661E /* configuration.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = configuration.json; sourceTree = "<group>"; };
 		B0F9DC312B4F973400499C93 /* MSPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MSPage.swift; sourceTree = "<group>"; };
 		B0F9DC3D2B57912700499C93 /* PDFPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PDFPage.swift; sourceTree = "<group>"; };
 		B0F9DC412B5B4E5500499C93 /* ProgressSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressSlider.swift; sourceTree = "<group>"; };
@@ -117,6 +115,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		FA7858F22F3BB13E00BBAC62 /* Configuration */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Configuration; sourceTree = "<group>"; };
 		FAD079AB2F313D3E00EEAA9B /* EluvioWalletTVOS */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (FAD07A1C2F313D3E00EEAA9B /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = EluvioWalletTVOS; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -149,14 +148,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		B07AE0062B6D6BD4005C5E5A /* Configuration */ = {
-			isa = PBXGroup;
-			children = (
-				B0E60F7D29CD63B50079661E /* configuration.json */,
-			);
-			path = Configuration;
-			sourceTree = "<group>";
-		};
 		B07AE00E2B707991005C5E5A /* FlashComic */ = {
 			isa = PBXGroup;
 			children = (
@@ -203,13 +194,6 @@
 				B08CB5352B7DDB2900E04C0D /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
-			sourceTree = "<group>";
-		};
-		B099A5AD2B336CAD00C779A0 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Frameworks;
 			sourceTree = "<group>";
 		};
 		B0A2FCE72AC8940E00AC825D /* WalletLinkTest */ = {
@@ -269,12 +253,11 @@
 			isa = PBXGroup;
 			children = (
 				B08CB5AD2B7DF2CB00E04C0D /* AudioPlayer.swift */,
-				B07AE0062B6D6BD4005C5E5A /* Configuration */,
+				FA7858F22F3BB13E00BBAC62 /* Configuration */,
 				FAD079AB2F313D3E00EEAA9B /* EluvioWalletTVOS */,
 				B0A2FCE72AC8940E00AC825D /* WalletLinkTest */,
 				B08CB52D2B7DDB2800E04C0D /* ShowcaseWallet */,
 				B0E60F6D29CC23510079661E /* Products */,
-				B099A5AD2B336CAD00C779A0 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -325,6 +308,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				FA7858F22F3BB13E00BBAC62 /* Configuration */,
 				FAD079AB2F313D3E00EEAA9B /* EluvioWalletTVOS */,
 			);
 			name = EluvioWalletTVOS;
@@ -408,7 +392,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0E60F7E29CD63B60079661E /* configuration.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
