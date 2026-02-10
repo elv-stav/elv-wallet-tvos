@@ -128,6 +128,7 @@ struct OryDeviceFlowView: View {
     .edgesIgnoringSafeArea(.all)
     .background(.thickMaterial)
     .opacity(opacity)
+    .accessibilityIdentifier("login_view")
     .onAppear(perform: {
       debugPrint("OryDeviceFlowView pathState ", eluvio.pathState.path)
       Task {

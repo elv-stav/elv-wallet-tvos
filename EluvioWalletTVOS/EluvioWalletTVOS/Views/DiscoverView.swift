@@ -80,6 +80,7 @@ struct DiscoverView: View {
       }
     }
     .opacity(opacity)
+    .accessibilityIdentifier("discover_view")
     .onChange(of: selected) { old, new in
       Task {
         for _ in 1...2 {
@@ -185,7 +186,6 @@ struct DiscoverView: View {
               debugPrint("image is empty")
             } else {
               newProperties.append(mediaProperty)
-              //debugPrint("Added property ", mediaProperty.id)
             }
 
             if newProperties.count > 16 {

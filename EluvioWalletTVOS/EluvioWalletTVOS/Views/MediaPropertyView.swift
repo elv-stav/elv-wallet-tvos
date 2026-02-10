@@ -227,9 +227,11 @@ struct MediaPropertyView : View {
                 .opacity(self.disabled ? 0 : 1)
                 .buttonStyle(TitleButtonStyle(focused: focused, bordered : true, borderRadius: cornerRadius))
                 .focused($focused)
+                .accessibilityIdentifier("property_\(property.id ?? "unknown")")
             }
 
         }
+        .accessibilityIdentifier("property_card_\(property.id ?? "unknown")")
         .onChange(of:focused) {old, new in
             if (new){
                 selected = property

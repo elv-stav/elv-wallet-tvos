@@ -66,12 +66,14 @@ struct MainView: View {
           .opacity(selection == .Discover ? 1.0 : 0.0)
           .tabItem { Text("Home") }
           .tag(MainTab.Discover)
+          .accessibilityIdentifier("tab_home")
 
         MyItemsView(nfts: eluvio.fabric.library.items).preferredColorScheme(colorScheme)
           .environmentObject(self.eluvio)
           .opacity(selection == .Items ? 1.0 : 0.0)
           .tabItem { Text("My Items") }
           .tag(MainTab.Items)
+          .accessibilityIdentifier("tab_my_items")
 
         ProfileView().preferredColorScheme(colorScheme)
           .environmentObject(self.eluvio)
@@ -79,6 +81,7 @@ struct MainView: View {
           .preferredColorScheme(.dark)
           .tabItem { Text("Profile") }
           .tag(MainTab.Profile)
+          .accessibilityIdentifier("tab_profile")
       }
     }
     .edgesIgnoringSafeArea(.all)

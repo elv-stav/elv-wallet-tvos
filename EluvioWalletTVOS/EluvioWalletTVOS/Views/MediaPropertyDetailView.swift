@@ -206,6 +206,7 @@ struct MediaPropertyDetailView: View {
     .opacity(opacity)
     .scrollClipDisabled()
     .edgesIgnoringSafeArea(.all)
+    .accessibilityIdentifier("property_detail_\(propertyId)")
     .onChange(of: currentSubIndex) {
       if subProperties.count > currentSubIndex {
         let sub = subProperties[currentSubIndex]

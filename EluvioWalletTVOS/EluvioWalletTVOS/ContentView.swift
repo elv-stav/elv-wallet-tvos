@@ -262,11 +262,12 @@ struct ContentView: View {
                         .background(Color.mainBackground)
                 }else{
                     //Don't use NavigationView, pops back to root on ObservableObject update
-                    
+
                     ZStack {
                         if (showActivity) {
                             ProgressView()
                                 .edgesIgnoringSafeArea(.all)
+                                .accessibilityIdentifier("loading_indicator")
                         }else {
                             MainView()
                                 .environmentObject(self.eluvio)
@@ -274,6 +275,7 @@ struct ContentView: View {
                                 .preferredColorScheme(colorScheme)
                                 .background(Color.mainBackground)
                                 .navigationBarHidden(true)
+                                .accessibilityIdentifier("main_view")
                         }
                     }
                 }

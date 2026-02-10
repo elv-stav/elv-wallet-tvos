@@ -28,6 +28,16 @@
 		B0E60F9B29CD84AF0079661E /* Base58Swift in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9A29CD84AF0079661E /* Base58Swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		FA27F99E2F3BD6C900C219C6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0E60F6429CC23510079661E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0E60F6B29CC23510079661E;
+			remoteInfo = EluvioWalletTVOS;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		B00FA9E42AD904F400CFBFF7 /* FetchPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FetchPage.swift; sourceTree = "<group>"; };
 		B00FA9E62AD905D500CFBFF7 /* KTPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KTPage.swift; sourceTree = "<group>"; };
@@ -101,6 +111,7 @@
 		B0F9DC562B67529E00499C93 /* AQP-Opening-Image.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AQP-Opening-Image.png"; sourceTree = "<group>"; };
 		B0F9DC582B68302400499C93 /* InteractiveMediaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveMediaView.swift; sourceTree = "<group>"; };
 		B0F9DC5A2B688D2D00499C93 /* A-Quiet-Place-Poster.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "A-Quiet-Place-Poster.jpg"; sourceTree = "<group>"; };
+		FA27F9982F3BD6C900C219C6 /* EluvioWalletTVOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EluvioWalletTVOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -115,6 +126,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		FA27F9992F3BD6C900C219C6 /* EluvioWalletTVOSUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = EluvioWalletTVOSUITests; sourceTree = "<group>"; };
 		FA7858F22F3BB13E00BBAC62 /* Configuration */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Configuration; sourceTree = "<group>"; };
 		FAD079AB2F313D3E00EEAA9B /* EluvioWalletTVOS */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (FAD07A1C2F313D3E00EEAA9B /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = EluvioWalletTVOS; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -142,6 +154,13 @@
 				B0670F6729DC098400676872 /* SwiftyJSON in Frameworks */,
 				B069A48C2A5225A4006C9E7B /* UUIDShortener in Frameworks */,
 				B0E60F9829CD84900079661E /* SwiftEventBus in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA27F9952F3BD6C900C219C6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -257,6 +276,7 @@
 				FAD079AB2F313D3E00EEAA9B /* EluvioWalletTVOS */,
 				B0A2FCE72AC8940E00AC825D /* WalletLinkTest */,
 				B08CB52D2B7DDB2800E04C0D /* ShowcaseWallet */,
+				FA27F9992F3BD6C900C219C6 /* EluvioWalletTVOSUITests */,
 				B0E60F6D29CC23510079661E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -265,6 +285,7 @@
 			isa = PBXGroup;
 			children = (
 				B0E60F6C29CC23510079661E /* EluvioWalletTVOS.app */,
+				FA27F9982F3BD6C900C219C6 /* EluvioWalletTVOSUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -336,6 +357,29 @@
 			productReference = B0E60F6C29CC23510079661E /* EluvioWalletTVOS.app */;
 			productType = "com.apple.product-type.application";
 		};
+		FA27F9972F3BD6C900C219C6 /* EluvioWalletTVOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA27F9A22F3BD6C900C219C6 /* Build configuration list for PBXNativeTarget "EluvioWalletTVOSUITests" */;
+			buildPhases = (
+				FA27F9942F3BD6C900C219C6 /* Sources */,
+				FA27F9952F3BD6C900C219C6 /* Frameworks */,
+				FA27F9962F3BD6C900C219C6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FA27F99F2F3BD6C900C219C6 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FA27F9992F3BD6C900C219C6 /* EluvioWalletTVOSUITests */,
+			);
+			name = EluvioWalletTVOSUITests;
+			packageProductDependencies = (
+			);
+			productName = EluvioWalletTVOSUITests;
+			productReference = FA27F9982F3BD6C900C219C6 /* EluvioWalletTVOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -343,11 +387,15 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1500;
+				LastSwiftUpdateCheck = 2620;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
 					B0E60F6B29CC23510079661E = {
 						CreatedOnToolsVersion = 14.2;
+					};
+					FA27F9972F3BD6C900C219C6 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = B0E60F6B29CC23510079661E;
 					};
 				};
 			};
@@ -383,12 +431,20 @@
 			projectRoot = "";
 			targets = (
 				B0E60F6B29CC23510079661E /* EluvioWalletTVOS */,
+				FA27F9972F3BD6C900C219C6 /* EluvioWalletTVOSUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B0E60F6A29CC23510079661E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA27F9962F3BD6C900C219C6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -406,7 +462,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA27F9942F3BD6C900C219C6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FA27F99F2F3BD6C900C219C6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0E60F6B29CC23510079661E /* EluvioWalletTVOS */;
+			targetProxy = FA27F99E2F3BD6C900C219C6 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B0E60F7829CC23530079661E /* Debug */ = {
@@ -595,6 +666,51 @@
 			};
 			name = Release;
 		};
+		FA27F9A02F3BD6C900C219C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eluvio.wallet.test.EluvioWalletTVOSUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = EluvioWalletTVOS;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Debug;
+		};
+		FA27F9A12F3BD6C900C219C6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eluvio.wallet.test.EluvioWalletTVOSUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = EluvioWalletTVOS;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -612,6 +728,15 @@
 			buildConfigurations = (
 				B0E60F7B29CC23530079661E /* Debug */,
 				B0E60F7C29CC23530079661E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FA27F9A22F3BD6C900C219C6 /* Build configuration list for PBXNativeTarget "EluvioWalletTVOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA27F9A02F3BD6C900C219C6 /* Debug */,
+				FA27F9A12F3BD6C900C219C6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

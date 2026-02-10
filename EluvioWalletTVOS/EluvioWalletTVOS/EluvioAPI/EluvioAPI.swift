@@ -38,7 +38,8 @@ class EluvioAPI: ObservableObject {
     debugPrint("NONCE_HASHED: ", EluvioAPI.NONCE_HASHED)
 
     accountManager = .init()
-    fabric = .init()
+    // Use MockFabric for UI testing, real Fabric otherwise
+    fabric = MockData.isEnabled ? MockFabric() : Fabric()
     pathState = .init()
     viewState = .init()
 
@@ -60,6 +61,33 @@ class EluvioAPI: ObservableObject {
       }
     })
     .store(in: &cancellables)
+
+    // New stuff - no DI for now, just singletons
+    _ = NetworkStore.shared  // trigger init - this is needed for other Stores to work
+    _ = FabricConfigStore.shared
+
+    initMocks()
+  }
+
+  // Setup mocking if needed for UI testing
+  private func initMocks() {
+    let isUITesting = ProcessInfo.processInfo.arguments.contains("UI_TESTING")
+    let isMockLoggedIn = ProcessInfo.processInfo.arguments.contains("MOCK_LOGGED_IN")
+    let isForceLoggedOut = ProcessInfo.processInfo.arguments.contains("FORCE_LOGGED_OUT")
+    // Force logged out state for UI testing
+    if isUITesting && isForceLoggedOut {
+      print("UI Testing with forced logout")
+      accountManager.signOut()
+    }
+    // Set up mock account for UI testing if needed
+    else if isUITesting && isMockLoggedIn {
+      print("UI Testing with mock login enabled")
+      let mockAccount = Account()
+      mockAccount.type = .DEBUG
+      mockAccount.login = LoginResponse(addr: "0x0000000000000000000000000000000000000000")
+      mockAccount.isLoggedOut = false
+      try? accountManager.addAndSetCurrentAccount(account: mockAccount, type: .DEBUG)
+    }
   }
 
   func isCustomApp() -> Bool {
