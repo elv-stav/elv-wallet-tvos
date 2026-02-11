@@ -4,20 +4,27 @@ import Observation
 //XXX: in Android we call this EnvironmentStore, but here the name Environment is reseved for the distinction between prod/staging, and not main/demov3
 @Observable
 class NetworkStore {
-  private var _selectedNetwork: String {
+  static let shared = NetworkStore()
+
+  var selectedNetwork: AppMode {
     didSet {
-      debugPrint("Network changed: \(_selectedNetwork)")
-      UserDefaults.standard.set(_selectedNetwork, forKey: "selected_network")
+      debugPrint("Network changed: \(selectedNetwork)")
+      UserDefaults.standard.set(selectedNetwork.rawValue, forKey: "selected_network")
     }
   }
 
-  var selectedNetwork: AppMode {
-    get { AppMode.init(rawValue: _selectedNetwork) ?? .main }
-    set(new) { _selectedNetwork = new.rawValue }
+  var environment: APIEnvironment {
+    didSet {
+      debugPrint("Environemnt changed: \(environment)")
+      UserDefaults.standard.set(environment.rawValue, forKey: "api_environment")
+    }
   }
 
-  init() {
-    _selectedNetwork =
-      UserDefaults.standard.string(forKey: "selected_network") ?? AppMode.main.rawValue
+  private init() {
+    let envVal = UserDefaults.standard.string(forKey: "api_environment") ?? ""
+    environment = APIEnvironment.init(rawValue: envVal) ?? APIEnvironment.prod
+
+    let networkVal = UserDefaults.standard.string(forKey: "selected_network") ?? ""
+    selectedNetwork = AppMode.init(rawValue: networkVal) ?? AppMode.main
   }
 }

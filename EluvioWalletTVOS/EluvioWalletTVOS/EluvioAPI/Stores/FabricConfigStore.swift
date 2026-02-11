@@ -4,10 +4,16 @@ import Observation
 
 @Observable
 class FabricConfigStore {
+  static let shared = FabricConfigStore()
 
   var config: FabricConfiguration
 
-  init(networkStore: NetworkStore) {
+  var apiBaseUrl: String {
+    config.getAuthServices()[0]
+  }
+
+  private init() {
+    let networkStore = NetworkStore.shared
     config = defaultConfig(for: networkStore.selectedNetwork)
     Task {
       repeat {

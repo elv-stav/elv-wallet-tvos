@@ -3,12 +3,19 @@ import Observation
 
 @Observable
 class AccountStore {
+  static var shared = AccountStore()
+
   var staticToken: String
 
   //temp
   let accountManager = AccountManager()
 
-  init(configStore: FabricConfigStore) {
+  var account: Account? {
+    accountManager.currentAccount
+  }
+
+  private init() {
+    let configStore = FabricConfigStore.shared
     self.staticToken = createStaticToken(configStore.config)
     withObservationTracking {
       self.staticToken = createStaticToken(configStore.config)
