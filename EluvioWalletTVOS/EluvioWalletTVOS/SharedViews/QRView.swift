@@ -115,11 +115,7 @@ struct QRView: View {
       // Only fetch shortened URL if not already set (allows preview to work)
       if shortenedUrl.isEmpty {
         Task {
-          do {
-            self.shortenedUrl = try await eluvio.fabric.signer?.shortenUrl(url: url) ?? ""
-          } catch {
-            self.shortenedUrl = url
-          }
+          self.shortenedUrl = await UrlShortener.shortenUrl(url)
         }
       }
     }

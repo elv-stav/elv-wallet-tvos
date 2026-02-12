@@ -100,15 +100,9 @@ struct PurchaseQRView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     .edgesIgnoringSafeArea(.all)
     .background(.thinMaterial)
-    .onAppear {
+    .task {
       debugPrint("Purchase URL \(url)")
-      Task {
-        do {
-          self.shortenedUrl = try await eluvio.fabric.signer?.shortenUrl(url: url) ?? ""
-        } catch {
-          self.shortenedUrl = url
-        }
-      }
+      self.shortenedUrl = await UrlShortener.shortenUrl(url)
     }
     .onReceive(timer) { _ in
       checkPurchase()
