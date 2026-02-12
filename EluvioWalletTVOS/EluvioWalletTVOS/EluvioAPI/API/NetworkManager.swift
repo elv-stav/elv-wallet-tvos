@@ -3,21 +3,23 @@ import Foundation
 import SwiftyJSON
 
 class NetworkManager {
+  static let shared = NetworkManager()
+
   let configStore: FabricConfigStore
   let accountStore: AccountStore
 
   private var session: Session
 
-  init(configStore: FabricConfigStore, accountStore: AccountStore) {
-    self.configStore = configStore
-    self.accountStore = accountStore
+  private init() {
+    self.configStore = FabricConfigStore.shared
+    self.accountStore = AccountStore.shared
     let interceptor = AuthInterceptor(accountStore: accountStore)
     self.session = Session(interceptor: interceptor)
   }
 
   func request<T: Codable>(_ path: String) async -> T {
-    let baseUrl = configStore.config.getAuthServices()[0].ensuringSuffix("/")
-    let response = await session.request(baseUrl + path)
+    let response = await session.request(configStore.apiBaseUrl + path)
+      .debugLog()
       .validate()
       .serializingDecodable(T.self)
       .response

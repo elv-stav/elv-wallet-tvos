@@ -9,7 +9,11 @@ class FabricConfigStore {
   var config: FabricConfiguration
 
   var apiBaseUrl: String {
-    config.getAuthServices()[0]
+    config.getAuthServices()[0].ensuringSuffix("/")
+  }
+
+  var fabricBaseUrl: String {
+    config.getFabricAPI()[0].ensuringSuffix("/")
   }
 
   private init() {

@@ -270,8 +270,7 @@ struct SectionMediaItemView: View {
           }
 
           do {
-            let viewModel = await MediaPropertyViewModel.create(
-              mediaProperty: property, fabric: eluvio.fabric)
+            let viewModel = await MediaPropertyViewModel.create(mediaProperty: property)
 
             if let permission = item.resolvedPermission {
               if !permission.authorized || item.type == "item_purchase" {
@@ -591,8 +590,7 @@ struct SectionItemView: View {
                 eluvio.pathState.path.append(.black)
 
                 var backgroundImage = ""
-                let viewModel = await MediaPropertyViewModel.create(
-                  mediaProperty: property, fabric: eluvio.fabric)
+                let viewModel = await MediaPropertyViewModel.create(mediaProperty: property)
                 backgroundImage = viewModel.backgroundImage
 
                 var images: [String] = []
@@ -1099,8 +1097,7 @@ struct SectionItemPurchaseView: View {
 
             var backgroundImage = ""
             if let property = try await eluvio.fabric.getProperty(property: propertyId) {
-              let viewModel = await MediaPropertyViewModel.create(
-                mediaProperty: property, fabric: eluvio.fabric)
+              let viewModel = await MediaPropertyViewModel.create(mediaProperty: property)
               backgroundImage = viewModel.backgroundImage
             }
 

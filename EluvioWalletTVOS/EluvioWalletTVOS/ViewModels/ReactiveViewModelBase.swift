@@ -118,7 +118,7 @@ class MediaPropertiesReactiveViewModel: ReactiveViewModelBase {
     Task { @MainActor in
       var viewModels: [MediaPropertyViewModel] = []
       for property in properties {
-        let vm = await MediaPropertyViewModel.create(mediaProperty: property, fabric: fabric)
+        let vm = await MediaPropertyViewModel.create(mediaProperty: property)
         // Filter out properties with empty images (unless custom app)
         if vm.image.isEmpty && !isCustomApp {
           debugPrint("MediaPropertiesReactiveViewModel: Skipping property with empty image")

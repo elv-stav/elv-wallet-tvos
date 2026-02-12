@@ -14,7 +14,7 @@ struct MediaPropertyView : View {
     @EnvironmentObject var eluvio : EluvioAPI
     var property: MediaPropertyViewModel
     @FocusState private var focused : Bool
-    @Binding var selected : MediaPropertyViewModel
+    @Binding var selected : MediaPropertyViewModel?
     static var factor = 1.0
     var isSimple = false
     var simpleText : String  {
@@ -245,12 +245,12 @@ struct MediaPropertiesView: View {
     @EnvironmentObject var eluvio: EluvioAPI
     
     var numColumns = 5
-    @Binding var properties: [MediaPropertyViewModel]
+    var properties: [MediaPropertyViewModel]
     var propertiesGroups : [[MediaPropertyViewModel]] {
         properties.dividedIntoGroups(of: numColumns)
     }
     
-    @Binding var selected : MediaPropertyViewModel
+    @Binding var selected : MediaPropertyViewModel?
     
     var isSimple = false
     

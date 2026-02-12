@@ -14,6 +14,11 @@ class AccountStore {
     accountManager.currentAccount
   }
 
+  // Either a fabric token is the user is logged in, or a static token for the current network
+  var bestToken: String {
+    account?.fabricToken ?? staticToken
+  }
+
   private init() {
     let configStore = FabricConfigStore.shared
     self.staticToken = createStaticToken(configStore.config)

@@ -109,8 +109,7 @@ struct MyItemsView: View {
               var properties: [MediaPropertyViewModel] = []
 
               for property in props {
-                let mediaProperty = await MediaPropertyViewModel.create(
-                  mediaProperty: property, fabric: eluvio.fabric)
+                let mediaProperty = await MediaPropertyViewModel.create(mediaProperty: property)
                 if mediaProperty.title.isEmpty {
                   debugPrint("Property without a title: \(property.slug ?? "").")
                 } else {

@@ -304,8 +304,7 @@ struct MediaPropertyDetailView: View {
 
       if let mediaProperty = _mediaProperty {
         debugPrint("Fetched property ", mediaProperty.id)
-        self.propertyView = await MediaPropertyViewModel.create(
-          mediaProperty: mediaProperty, fabric: eluvio.fabric)
+        self.propertyView = await MediaPropertyViewModel.create(mediaProperty: mediaProperty)
         await MainActor.run {
           self.property = mediaProperty
           debugPrint("Property title inside mainactor", mediaProperty.title)

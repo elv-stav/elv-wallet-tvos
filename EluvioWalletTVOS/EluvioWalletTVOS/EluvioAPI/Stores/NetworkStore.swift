@@ -9,7 +9,7 @@ class NetworkStore {
   var selectedNetwork: AppMode {
     didSet {
       debugPrint("Network changed: \(selectedNetwork)")
-      UserDefaults.standard.set(selectedNetwork.rawValue, forKey: "selected_network")
+      UserDefaults.standard.set(selectedNetwork.rawValue, forKey: "fabric_network")
     }
   }
 
@@ -24,7 +24,7 @@ class NetworkStore {
     let envVal = UserDefaults.standard.string(forKey: "api_environment") ?? ""
     environment = APIEnvironment.init(rawValue: envVal) ?? APIEnvironment.prod
 
-    let networkVal = UserDefaults.standard.string(forKey: "selected_network") ?? ""
+    let networkVal = UserDefaults.standard.string(forKey: "fabric_network") ?? ""
     selectedNetwork = AppMode.init(rawValue: networkVal) ?? AppMode.main
   }
 }

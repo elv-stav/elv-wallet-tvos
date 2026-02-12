@@ -12,102 +12,57 @@ import SwiftyJSON
 struct DiscoverView: View {
   @EnvironmentObject var eluvio: EluvioAPI
   @Namespace private var DiscoverViewNamespace
-  @State private var properties: [MediaPropertyViewModel] = []
-  @State private var fabricCancellable: AnyCancellable? = nil
-  @State private var fabricCancellable2: AnyCancellable? = nil
-
-  @FocusState var headerFocused
-  var topId = "top"
+  private var properties: [MediaPropertyViewModel] = PropertyStore.shared.properties
 
   @State var backgroundImageURL = ""
 
-  @State private var selected: MediaPropertyViewModel = MediaPropertyViewModel()
-  @State private var position: Int?
-  let timer = Timer.publish(every: 3 * 60, on: .main, in: .common).autoconnect()
-  @State var isRefreshing = false
-  @State private var opacity: Double = 0.0
-  @State private var showHiddenMenu = false
-  @State private var network = "main"
-  let networkList = ["main", "demo"]
-
-  static var refreshId = ""
-
-  func goToProperty() {
-
-  }
+  @State private var selected: MediaPropertyViewModel? = nil
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      if eluvio.isCustomApp() {
-        VStack(alignment: .center, spacing: 40) {
-          Spacer()
-          if properties.count == 1 {
-            WebImage(url: URL(string: properties[0].startScreenImage))
-              .resizable()
-              .aspectRatio(contentMode: .fit)
-              .frame(width: 900, height: 400, alignment: .leading)
-              .id(topId)
-
-            MediaPropertyView(property: properties[0], selected: $selected, isSimple: true)
-              .environmentObject(self.eluvio.pathState)
-              .prefersDefaultFocus(in: DiscoverViewNamespace)
-
-          }
-          Spacer()
-        }
+      if properties.isEmpty {
+        ProgressView()
+          .edgesIgnoringSafeArea(.all)
+          .accessibilityIdentifier("loading_indicator")
+      } else if eluvio.isCustomApp() {
+        CustomAppDiscoverView(
+          property: properties.first,
+          selected: $selected,
+          namespace: DiscoverViewNamespace
+        )
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: 0) {
-            if !properties.isEmpty {
-              HStack {
-                Image("start-screen-logo")
-                  .resizable()
-                  .aspectRatio(contentMode: .fit)
-                  .frame(width: 801, height: 240, alignment: .leading)
-                  .id(topId)
-                Spacer()
-              }
-              .frame(maxWidth: .infinity)
-              .padding(.top, 60)
-              .padding(.bottom, 40)
-
-              MediaPropertiesView(properties: $properties, selected: $selected)
-                .environmentObject(self.eluvio.pathState)
-                .transition(.opacity)
+            HStack {
+              Image("start-screen-logo")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 801, height: 240, alignment: .leading)
+              Spacer()
             }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 60)
+            .padding(.bottom, 40)
+
+            MediaPropertiesView(properties: properties, selected: $selected)
+              .environmentObject(self.eluvio.pathState)
+              .transition(.opacity)
           }
         }
       }
     }
-    .opacity(opacity)
+    .task {
+      debugPrint("Fetching all properties")
+      await PropertyStore.shared.fetchProperties()
+    }
     .accessibilityIdentifier("discover_view")
     .onChange(of: selected) { old, new in
-      Task {
-        for _ in 1...2 {
-          var retry = false
-          do {
-            if let mediaProperty = try await eluvio.fabric.getProperty(
-              property: new.id ?? "", newFetch: DiscoverView.refreshId != eluvio.refreshId)
-            {
-              debugPrint("Fetched new property ", mediaProperty.id)
-              let viewItem = await MediaPropertyViewModel.create(
-                mediaProperty: mediaProperty, fabric: eluvio.fabric)
-              withAnimation(.easeIn(duration: 1)) {
-                if eluvio.isCustomApp() {
-                  backgroundImageURL = viewItem.startScreenBackground
-                } else {
-                  backgroundImageURL = viewItem.backgroundImage
-                }
-              }
-            }
-          } catch {
-            debugPrint("Could not fetch new property ", error)
-            await eluvio.refreshFabricToken()
-            retry = true
-          }
-          if !retry {
-            break
-          }
+      guard let property = new else { return }
+      withAnimation(.easeIn(duration: 1)) {
+        if eluvio.isCustomApp() {
+          backgroundImageURL = property.startScreenBackground
+        } else {
+          backgroundImageURL = property.backgroundImage
         }
       }
     }
@@ -121,105 +76,32 @@ struct DiscoverView: View {
             .frame(width: UIScreen.main.bounds.size.width, height: UIScreen.main.bounds.size.height)
         }
       }
-      .opacity(opacity)
-
     )
     .scrollClipDisabled()
-    .task(id: eluvio.refreshId) {
-      debugPrint("DiscoverView onAppear()")
-
-      Task {
-        withAnimation(.easeInOut(duration: 1)) {
-          opacity = 1.0
-        }
-      }
-      if properties.count == 0 {
-        refresh()
-      }
-    }
-    .onDisappear {
-      debugPrint("DiscoverView onDisappear")
-      opacity = 0.0
-      refresh()
-    }
   }
+}
 
-  func refresh() {
+struct CustomAppDiscoverView: View {
+  @EnvironmentObject private var eluvio: EluvioAPI
 
-    if isRefreshing {
-      return
-    }
+  var property: MediaPropertyViewModel?
+  @Binding var selected: MediaPropertyViewModel?
+  var namespace: Namespace.ID
 
-    isRefreshing = true
-    self.backgroundImageURL = ""
+  var body: some View {
+    VStack(alignment: .center, spacing: 40) {
+      Spacer()
+      if let property = property {
+        WebImage(url: URL(string: property.startScreenImage))
+          .resizable()
+          .aspectRatio(contentMode: .fit)
+          .frame(width: 900, height: 400, alignment: .leading)
 
-    debugPrint("DiscoverView refresh()")
-    Task {
-      defer {
-        self.isRefreshing = false
-        //DiscoverView.refreshId = eluvio.refreshId
+        MediaPropertyView(property: property, selected: $selected, isSimple: true)
+          .environmentObject(eluvio.pathState)
+          .prefersDefaultFocus(in: namespace)
       }
-
-      for _ in 1...2 {
-        var retry = false
-        do {
-          try await eluvio.fabric.connect(
-            token: eluvio.accountManager.currentAccount?.fabricToken ?? "")
-
-          var noAuth = true
-          if eluvio.accountManager.currentAccount != nil {
-            noAuth = false
-          }
-
-          let props = try await eluvio.fabric.getProperties(
-            includePublic: true, noAuth: noAuth, newFetch: true, devMode: eluvio.getDevMode(),
-            properties: APP_CONFIG.allowed_properties)
-
-          //debugPrint("Got properties ", props.count)
-
-          var newProperties: [MediaPropertyViewModel] = []
-
-          for property in props {
-            let mediaProperty = await MediaPropertyViewModel.create(
-              mediaProperty: property, fabric: eluvio.fabric)
-            if mediaProperty.image.isEmpty && !eluvio.isCustomApp() {
-              debugPrint("image is empty")
-            } else {
-              newProperties.append(mediaProperty)
-            }
-
-            if newProperties.count > 16 {
-              self.properties = newProperties
-            }
-          }
-
-          if eluvio.isCustomApp() && newProperties.count == 1 {
-            selected = newProperties[0]
-            withAnimation(.easeIn(duration: 1)) {
-              backgroundImageURL = newProperties[0].startScreenBackground
-              debugPrint("Setting backgroundImageURL ", backgroundImageURL)
-            }
-          } else if newProperties.count > 1 {
-            selected = newProperties[0]
-            withAnimation(.easeIn(duration: 1)) {
-              backgroundImageURL = newProperties[0].backgroundImage
-            }
-          }
-          self.properties = newProperties
-          debugPrint("Finished setting properties")
-        } catch (FabricError.apiError(let code, let response, let error)) {
-          eluvio.handleApiError(code: code, response: response, error: error)
-          if code == 401 {
-            await eluvio.refreshFabricToken()
-            retry = true
-          }
-        } catch {
-          print("Could not refresh properties ", error)
-        }
-        if !retry {
-          break
-        }
-      }
+      Spacer()
     }
   }
 }
