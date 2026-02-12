@@ -23,58 +23,9 @@ extension UnsignedInteger where Self: CVarArg {
   }
 }
 
-extension DataProtocol {
-  var sha256Digest: SHA256Digest {
-    SHA256.hash(data: self)
-  }
-
-  var sha256Data: Data {
-    .init(sha256Digest)
-  }
-
-  var sha256Hexa: String {
-    sha256Digest.map(\.hexa).joined()
-  }
-}
-
 extension SHA256Digest {
-  var data: Data {
-    .init(self)
-  }
-
   var hexa: String {
     map(\.hexa).joined()
-  }
-}
-
-extension StringProtocol {
-  var data: Data {
-    .init(utf8)
-  }
-
-  var sha256Digest: SHA256Digest {
-    data.sha256Digest
-  }
-
-  var sha256Data: Data {
-    data.sha256Data
-  }
-
-  var sha256Hexa: String {
-    data.sha256Hexa
-  }
-}
-
-extension Encodable {
-  /// Converting object to postable JSON
-  func toJSONString(_ encoder: JSONEncoder = JSONEncoder()) -> String {
-    do {
-      let jsonData = try encoder.encode(self)
-      let json = String(data: jsonData, encoding: String.Encoding.utf8)
-      return json ?? ""
-    } catch {
-      return ""
-    }
   }
 }
 
@@ -153,10 +104,6 @@ func Hash(_ string: String) -> String {
 }
 
 extension StringProtocol {
-  var hexaData: Data {
-    .init(hexa)
-  }
-
   var hexaBytes: [UInt8] {
     .init(hexa)
   }
@@ -169,6 +116,16 @@ extension StringProtocol {
       return UInt8(self[startIndex..<endIndex], radix: 16)
     }
   }
+}
+
+func addressToId(prefix: String, address: String) throws -> String {
+  guard let bytes = HexToBytes(address) else {
+    throw FabricError.badInput("addressToId: could not get bytes from address \(address)")
+  }
+
+  let encoded = Base58.base58Encode(bytes)
+
+  return "\(prefix)\(encoded)"
 }
 
 extension Data {
@@ -192,23 +149,9 @@ extension Data {
   }
 }
 
-func addressToId(prefix: String, address: String) throws -> String {
-  guard let bytes = HexToBytes(address) else {
-    throw FabricError.badInput("addressToId: could not get bytes from address \(address)")
-  }
-
-  let encoded = Base58.base58Encode(bytes)
-
-  return "\(prefix)\(encoded)"
-}
-
 extension Date {
   var now: Int64 {
     Int64((timeIntervalSince1970 * 1000.0).rounded())
-  }
-
-  init(milliseconds: Int64) {
-    self = Date(timeIntervalSince1970: TimeInterval(milliseconds) / 1000)
   }
 }
 
@@ -265,18 +208,6 @@ extension Request {
 }
 
 extension RangeReplaceableCollection where Element: Equatable {
-  @discardableResult
-  mutating func appendIfNotContains(_ element: Element) -> (
-    appended: Bool, memberAfterAppend: Element
-  ) {
-    if let index = firstIndex(of: element) {
-      return (false, self[index])
-    } else {
-      append(element)
-      return (true, element)
-    }
-  }
-
   func unique() -> [Element] where Element: Equatable {
     var newArray: [Element] = []
     for i in self {
@@ -285,20 +216,6 @@ extension RangeReplaceableCollection where Element: Equatable {
       }
     }
     return newArray
-  }
-
-  func group<Discrimininator: Hashable>(by discriminator: (Element) -> (Discrimininator))
-    -> [Discrimininator: [Element]]
-  {
-    var result = [Discrimininator: [Element]]()
-    for element in self {
-      let key = discriminator(element)
-      var array = result[key] ?? [Element]()
-      array.append(element)
-      result[key] = array
-    }
-
-    return result
   }
 }
 
@@ -345,14 +262,6 @@ extension TimeInterval {
     String(format: "%d:%02d:%02d", hour, minute, second)
   }
 
-  var hourMinuteSecondMS: String {
-    String(format: "%d:%02d:%02d.%03d", hour, minute, second, millisecond)
-  }
-
-  var minuteSecondMS: String {
-    String(format: "%d:%02d.%03d", minute, second, millisecond)
-  }
-
   var hour: Int {
     Int((self / 3600).truncatingRemainder(dividingBy: 3600))
   }
@@ -363,10 +272,6 @@ extension TimeInterval {
 
   var second: Int {
     Int(truncatingRemainder(dividingBy: 60))
-  }
-
-  var millisecond: Int {
-    Int((self * 1000).truncatingRemainder(dividingBy: 1000))
   }
 }
 
@@ -479,96 +384,6 @@ extension Array {
     res.append(copy)
     return res
   }
-}
-
-/*
- func MakePlayerItemFromMediaOptions(fabric: Fabric,
-                                     optionsJson: JSON?,
-                                     offering: String = "default",
-                                     title: String = "",
-                                     description: String = "",
-                                     imageThumb: String = ""
-     ) async throws -> AVPlayerItem {
-
-     debugPrint("MakePlayerItemFromOptionsJson ", optionsJson)
-
-     var hlsPlaylistUrl: String = ""
-     var playerItem : AVPlayerItem? = nil
-
-     guard let options = optionsJson else {
-         throw RuntimeError("MakePlayerItemFromOptionsJson options is nil")
-     }
-
-     if options["hls-clear"].exists() {
-         hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(optionsJson: optionsJson, drm:"hls-clear", offering: offering)
-         //print("Playlist URL \(hlsPlaylistUrl)")
-         let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-         playerItem = AVPlayerItem(asset: urlAsset)
-     }else if options["hls-sample-aes"].exists() {
-         hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(optionsJson: optionsJson, drm:"hls-sample-aes", offering: offering)
-         print("Playlist URL \(hlsPlaylistUrl)")
-         let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-         playerItem = AVPlayerItem(asset: urlAsset)
-     }else if options["hls-fairplay"].exists() {
-         let licenseServer = options["hls-fairplay"]["properties"]["license_servers"][0].stringValue
-
-         if(licenseServer.isEmpty)
-         {
-             throw RuntimeError("Error getting licenseServer")
-         }
-         print("license_server \(licenseServer)")
-
-         hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(optionsJson: optionsJson,  drm:"hls-fairplay", offering: offering)
-         //print("Playlist URL \(hlsPlaylistUrl)")
-
-         let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-         ContentKeyManager.shared.contentKeySession.addContentKeyRecipient(urlAsset)
-         ContentKeyManager.shared.contentKeyDelegate.setDRM(licenseServer:licenseServer, authToken: fabric.fabricToken)
-         playerItem = AVPlayerItem(asset: urlAsset)
-
-     }else{
-         throw RuntimeError("No available playback options \(options)")
-     }
-
-     if let player = playerItem {
-         await MainActor.run {
-             player.externalMetadata.append(AVMeta(title, key:.commonKeyTitle))
-             player.externalMetadata.append(AVMeta(description, key:.commonKeyDescription))
-         }
-
-         /*
-         if let url = URL(string: imageThumb),
-            let data = try? Data(contentsOf: url) {
-             let image = AVMetaArtwork(value: data as NSData)
-             player.externalMetadata.append(image)
-         }
-          */
-
-         return player
-     }
-
-     throw RuntimeError("Error creating playerItem")
- }
-
-  */
-
-func MakePlayerItemFromVersionHash(
-  fabric: Fabric,
-  versionHash: String,
-  params _: [JSON]? = [],
-  offering: String = "default",
-  title _: String = "",
-  description _: String = "",
-  imageThumb _: String = ""
-) async throws -> AVPlayerItem {
-  debugPrint("MakePlayerItemFromVersionHash ", versionHash)
-  let options = try await fabric.getOptions(versionHash: versionHash, offering: offering)
-  debugPrint("getOptions ", options)
-  return try await MakePlayerItemFromOptionsJson(
-    fabric: fabric, optionsJson: options, versionHash: versionHash, offering: offering)
 }
 
 func MakePlayerItemFromLink(

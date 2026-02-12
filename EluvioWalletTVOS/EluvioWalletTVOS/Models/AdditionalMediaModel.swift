@@ -46,14 +46,6 @@ struct Features: Codable {
   }
 }
 
-protocol ViewModel: Identifiable, Codable, Equatable, Hashable {
-  var id: String? { get set }
-
-  static func == (lhs: Self, rhs: Self) -> Bool
-
-  func hash(into hasher: inout Hasher)
-}
-
 struct AdditionalMediaModel: Identifiable, Codable {
   var id: String? = UUID().uuidString
   var featured_media: [MediaItem] = []

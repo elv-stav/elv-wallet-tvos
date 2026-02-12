@@ -63,8 +63,6 @@ struct AssociatedMarketplaces: Codable {
   var tenant_slug: String
 }
 
-struct MediaPropertyPageLayout: Codable {}
-
 struct MediaPropertyPage: Codable {
   var id: String? = UUID().uuidString
   var label: String?

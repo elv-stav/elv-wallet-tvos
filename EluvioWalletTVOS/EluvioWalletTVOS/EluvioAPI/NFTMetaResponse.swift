@@ -88,47 +88,6 @@ struct NFTMetaResponse: Codable {
   }
 }
 
-// MARK: - BackgroundColor
-
-struct BackgroundColor: Codable {
-  var color: String = ""
-  var label: String = ""
-}
-
-// MARK: - MarketplaceAttributes
-
-struct MarketplaceAttributes: Codable {
-  var eluvio: Eluvio = .init()
-  var opensea: Opensea = .init()
-
-  enum CodingKeys: String, CodingKey {
-    case eluvio = "Eluvio"
-    case opensea
-  }
-}
-
-// MARK: - Eluvio
-
-struct Eluvio: Codable {
-  var marketplaceID: String = ""
-  var sku: String = ""
-
-  enum CodingKeys: String, CodingKey {
-    case marketplaceID = "marketplace_id"
-    case sku
-  }
-}
-
-// MARK: - Opensea
-
-struct Opensea: Codable {
-  var youtubeURL: String = ""
-
-  enum CodingKeys: String, CodingKey {
-    case youtubeURL = "youtube_url"
-  }
-}
-
 // MARK: - PackOptions
 
 struct PackOptions: Codable {

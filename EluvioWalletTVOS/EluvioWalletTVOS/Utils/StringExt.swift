@@ -19,34 +19,9 @@ extension String {
     return trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  var fixedBase64Format: Self {
-    let offset = count % 4
-    guard offset != 0 else { return trim() }
-    return padding(toLength: count + 4 - offset, withPad: "=", startingAt: 0).trim()
-  }
-
   func base64() -> String {
     let stringData = data(using: .utf8)!
     return stringData.base64EncodedString()
-  }
-
-  func fromBase64() -> String? {
-    guard let data = Data(base64Encoded: self) else {
-      return nil
-    }
-
-    return String(data: data, encoding: .utf8)
-  }
-
-  func jsonToDictionary() -> [String: Any]? {
-    if let data = data(using: .utf8) {
-      do {
-        return try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any]
-      } catch {
-        print(error.localizedDescription)
-      }
-    }
-    return nil
   }
 
   func data(using _: ExtendedEncoding) -> Data? {
@@ -79,29 +54,8 @@ extension String {
     }
   }
 
-  public func replaceAll(
-    of pattern: String,
-    with replacement: String,
-    options _: NSRegularExpression.Options = []
-  ) -> String {
-    do {
-      let regex = try NSRegularExpression(pattern: pattern, options: [])
-      let range = NSRange(0..<utf16.count)
-      return regex.stringByReplacingMatches(
-        in: self, options: [],
-        range: range, withTemplate: replacement)
-    } catch {
-      NSLog("replaceAll error: \(error)")
-      return self
-    }
-  }
-
   func capitalizingFirstLetter() -> String {
     return prefix(1).capitalized + dropFirst()
-  }
-
-  mutating func capitalizeFirstLetter() {
-    self = capitalizingFirstLetter()
   }
 
   func html2Attributed(fontScale: Double = 2.5) -> AttributedString {

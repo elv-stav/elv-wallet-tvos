@@ -11,7 +11,6 @@ import Base58Swift
 import CryptoKit
 import Foundation
 import JsonRPC
-import SwiftEventBus
 import SwiftyJSON
 import UUIDShortener
 
@@ -108,7 +107,6 @@ class Fabric: ObservableObject {
   var currentEnpointIndex = 0
 
   var profile = Profile()
-  var profileClient: ProfileClient?
 
   var debugNode = "https://host-76-74-91-2.contentfabric.io"
   var isDebugNode = false
@@ -217,7 +215,6 @@ class Fabric: ObservableObject {
 
     UserDefaults.standard.set(network, forKey: "fabric_network")
 
-    profileClient = ProfileClient(fabric: self)
     // debugPrint("Static token: ", fabricToken)
     if fabricToken == "", token == "" {
       fabricToken = createStaticToken()
@@ -290,66 +287,6 @@ class Fabric: ObservableObject {
     }
 
     return items
-  }
-
-  func parseNftsToLibrary(_ nfts: [JSON]) async throws -> MediaLibrary {
-    var featured = Features()
-
-    var items: [NFTModel] = []
-    for nft in nfts {
-      do {
-        let data = try nft.rawData()
-        let nftmodel = try JSONDecoder().decode(NFTModel.self, from: data)
-
-        let parsedModels = try await parseNft(nftmodel)
-        guard let model = parsedModels.nftModel else {
-          print("Error parsing nft: \(nft)")
-          continue
-        }
-
-        items.append(model)
-
-      } catch {
-        print(error)
-        continue
-      }
-    }
-
-    print("Features: ", featured.unique().media.count)
-
-    return MediaLibrary(features: featured.unique(), items: items /* , mediaRows: mediaRows */)
-  }
-
-  func parseNfts(_ nfts: [JSON]) async throws -> (
-    items: [NFTModel], featured: Features, albums: [NFTModel], videos: [MediaItem],
-    images: [MediaItem], galleries: [MediaItem], html: [MediaItem], books: [MediaItem],
-    liveStreams: [MediaItem]
-  ) {
-    var featured = Features()
-    var videos: [MediaItem] = []
-    var galleries: [MediaItem] = []
-    let images: [MediaItem] = []
-    var albums: [NFTModel] = []
-    var html: [MediaItem] = []
-    var books: [MediaItem] = []
-    var liveStreams: [MediaItem] = []
-    var items: [NFTModel] = []
-    for nft in nfts {
-      do {
-        let data = try nft.rawData()
-        var nftmodel = try JSONDecoder().decode(NFTModel.self, from: data)
-        items.append(nftmodel)
-
-      } catch {
-        print(error)
-        continue
-      }
-    }
-
-    return (
-      items, featured.unique(), albums.unique(), videos.unique(), images.unique(),
-      galleries.unique(), html.unique(), books.unique(), liveStreams.unique()
-    )
   }
 
   func parseNft(_ _nftmodel: NFTModel) async throws -> (

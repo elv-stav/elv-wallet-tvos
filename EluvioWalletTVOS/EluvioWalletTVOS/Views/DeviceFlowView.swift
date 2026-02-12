@@ -6,13 +6,10 @@
 //
 
 import Alamofire
-import AuthenticationServices
 import Combine
 import CoreImage.CIFilterBuiltins
-import ExtrasBase64
 import JWTDecode
 import SDWebImageSwiftUI
-import SwiftEventBus
 import SwiftUI
 import SwiftyJSON
 
@@ -31,8 +28,6 @@ struct DeviceFlowView: View {
   @FocusState private var metaMaskFocus: Bool
   @State var showMetaMaskFlow = false
 
-  var countDown: Timer!
-  var expired = false
   var ClientId = ""
   var Domain = ""
   var GrantType = ""
@@ -149,11 +144,6 @@ struct DeviceFlowView: View {
     }
     .opacity(opacity)
     .onAppear(perform: {
-      /* if(!self.eluvio.accountManager.isLoggedOut){
-           self.presentationMode.wrappedValue.dismiss()
-       }else{
-           self.regenerateCode()
-       } */
       self.regenerateCode()
       Task {
         await MainActor.run {
@@ -248,9 +238,6 @@ struct DeviceFlowView: View {
           _ = json?["expires_in"] as! Int
           self.timer = Timer.publish(every: interval, on: .main, in: .common)
           self.timerCancellable = self.timer.connect()
-          /* self.countDown = Timer.scheduledTimer(timeInterval: TimeInterval(validFor), target: self, selector: #selector(self.onTimerFires), userInfo: nil, repeats: true) */
-
-          // self.expired = false
         }
 
       })

@@ -39,15 +39,6 @@ extension Color {
     startPoint: .top, endPoint: .bottom)
 }
 
-extension View {
-  func selfSizeMask<T: View>(_ mask: T) -> some View {
-    ZStack {
-      self.opacity(0)
-      mask.mask(self)
-    }.fixedSize()
-  }
-}
-
 extension Color {
   init(hex: Int, alpha: Double = 1.0) {
     let r = Double((hex >> 16) & 0xFF) / 255

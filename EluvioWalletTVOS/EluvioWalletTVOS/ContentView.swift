@@ -53,8 +53,6 @@ struct ContentView: View {
     @State var errorMessage: String = ""
     @State var checkingViewState = false
 
-    @State var playerFinsished : Bool = false
-    
     func reset() {
         showNft = false
         nft = NFTModel()

@@ -18,7 +18,6 @@ struct PurchaseQRView: View {
   }
 
   var backgroundImage: String = ""
-  var thumbnailImage: String = ""
   var sectionItem: MediaPropertySectionItem?
   var mediaItem: MediaPropertySectionMediaItem?
   var sectionId: String = ""

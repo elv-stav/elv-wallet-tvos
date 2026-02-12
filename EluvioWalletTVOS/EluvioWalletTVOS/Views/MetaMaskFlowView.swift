@@ -5,11 +5,8 @@
 //  Created by Wayne Tran on 2023-07-12.
 //
 
-import Alamofire
-import AuthenticationServices
 import Combine
 import CoreImage.CIFilterBuiltins
-import SwiftEventBus
 import SwiftUI
 import SwiftyJSON
 
@@ -24,12 +21,9 @@ struct MetaMaskFlowView: View {
   @State var timer = Timer.publish(every: 1, on: .main, in: .common)
   @State var timerCancellable: Cancellable? = nil
   @State var showError = false
-  @State var errorMessage = ""
   @FocusState private var metaMaskFocus: Bool
   @State var showMetaMaskFlow = false
 
-  var countDown: Timer!
-  var expired = false
   var Domain = ""
 
   @State private var response = JSON()
@@ -53,17 +47,6 @@ struct MetaMaskFlowView: View {
       .edgesIgnoringSafeArea(.all)
       VStack(alignment: .center, spacing: 30) {
         VStack(alignment: .center, spacing: 20) {
-          /*
-           VStack(alignment: .center, spacing:10){
-           Image("e_logo")
-           .resizable()
-           .aspectRatio(contentMode: .fit)
-           .frame(width:200)
-           Text("Media Wallet")
-           .font(.custom("Helvetica Neue", size: 90))
-           .padding(.bottom,40)
-           }*/
-
           Text("Sign On with MetaMask")
             .font(.custom("Helvetica Neue", size: 50))
             .fontWeight(.semibold)
@@ -105,13 +88,6 @@ struct MetaMaskFlowView: View {
       }
     }
     .onAppear(perform: {
-      /*  if(!self.eluvio.accountManager.isLoggedOut){
-           self.presentationMode.wrappedValue.dismiss()
-       }else{
-           Task{
-               await self.regenerateCode()
-           }
-       }*/
       Task {
         await self.regenerateCode()
       }
@@ -133,8 +109,6 @@ struct MetaMaskFlowView: View {
   }
 
   func regenerateCode() async {
-    errorMessage = ""
-
     do {
       guard let signer = eluvio.fabric.signer else {
         print("MetaMaskFlowView regenerateCode() called without a signer.")
@@ -169,10 +143,6 @@ struct MetaMaskFlowView: View {
       let interval = 5.0
       timer = Timer.publish(every: interval, on: .main, in: .common)
       timerCancellable = timer.connect()
-      /* self.countDown = Timer.scheduledTimer(timeInterval: TimeInterval(validFor), target: self, selector: #selector(self.onTimerFires), userInfo: nil, repeats: true) */
-
-      // self.expired = false
-
     } catch {
       print("Could not get code for MetaMask login", error)
     }
@@ -238,46 +208,6 @@ struct MetaMaskFlowView: View {
     }
 
     timerCancellable!.cancel()
-    /*
-     print("checkDeviceVerification \(self.code)");
-     let oAuthEndpoint: String = "https://".appending(self.Domain).appending("/oauth/token");
-    
-     let authRequest = ["grant_type":self.GrantType,"device_code": self.deviceCode, "client_id":self.ClientId] as! Dictionary<String,String>
-     AF.request(oAuthEndpoint , method: .post, parameters: authRequest, encoding: JSONEncoding.default)
-         .responseJSON { response in
-             debugPrint("Response: \(response)")
-    
-             switch (response.result) {
-                 case .success( _):
-                     if let json = response.value as? [String: AnyObject] {
-                         guard json["error"] == nil else {
-                             print(json["error_description"] as? String ?? "");
-    
-                             if(json["error"] as? String != "authorization_pending"){
-                                 self.timerCancellable!.cancel()
-                                 print(json["error"]?.localizedDescription ?? "Error \(json)")
-                             }
-                             return
-                         }
-    
-                         fabric.signIn(credentials: json)
-    
-                         for (key, value) in json {
-                             //print("key \(key) value2 \(value)")
-                             UserDefaults.standard.set(value as? String, forKey: key)
-                         }
-    
-                         self.timerCancellable!.cancel()
-                     }else{
-                         print("didn't get response yet!")
-                     }
-                  case .failure(let error):
-                     print("Request error: \(error.localizedDescription)")
-    
-              }
-         return
-     }
-      */
   }
 }
 
