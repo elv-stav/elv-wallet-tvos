@@ -6,12 +6,10 @@
 //
 
 import AVFoundation
-import AVKit
 import Alamofire
 import Base58Swift
 import CryptoKit
 import Foundation
-import SwiftUI
 import SwiftyJSON
 import VarInt
 
@@ -173,146 +171,6 @@ extension StringProtocol {
   }
 }
 
-extension String: LocalizedError {
-  public var errorDescription: String? {
-    return self
-  }
-}
-
-extension String {
-  enum ExtendedEncoding {
-    case hexadecimal
-  }
-
-  func trim() -> String {
-    return trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  var fixedBase64Format: Self {
-    let offset = count % 4
-    guard offset != 0 else { return trim() }
-    return padding(toLength: count + 4 - offset, withPad: "=", startingAt: 0).trim()
-  }
-
-  func base64() -> String {
-    let stringData = data(using: .utf8)!
-    return stringData.base64EncodedString()
-  }
-
-  func fromBase64() -> String? {
-    guard let data = Data(base64Encoded: self) else {
-      return nil
-    }
-
-    return String(data: data, encoding: .utf8)
-  }
-
-  func jsonToDictionary() -> [String: Any]? {
-    if let data = data(using: .utf8) {
-      do {
-        return try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any]
-      } catch {
-        print(error.localizedDescription)
-      }
-    }
-    return nil
-  }
-
-  func data(using _: ExtendedEncoding) -> Data? {
-    let hexStr = dropFirst(hasPrefix("0x") ? 2 : 0)
-
-    guard hexStr.count % 2 == 0 else { return nil }
-
-    var newData = Data(capacity: hexStr.count / 2)
-
-    var indexIsEven = true
-    for i in hexStr.indices {
-      if indexIsEven {
-        let byteRange = i...hexStr.index(after: i)
-        guard let byte = UInt8(hexStr[byteRange], radix: 16) else { return nil }
-        newData.append(byte)
-      }
-      indexIsEven.toggle()
-    }
-    return newData
-  }
-
-  public func replaceFirst(
-    of pattern: String,
-    with replacement: String
-  ) -> String {
-    if let range = range(of: pattern) {
-      return replacingCharacters(in: range, with: replacement)
-    } else {
-      return self
-    }
-  }
-
-  public func replaceAll(
-    of pattern: String,
-    with replacement: String,
-    options _: NSRegularExpression.Options = []
-  ) -> String {
-    do {
-      let regex = try NSRegularExpression(pattern: pattern, options: [])
-      let range = NSRange(0..<utf16.count)
-      return regex.stringByReplacingMatches(
-        in: self, options: [],
-        range: range, withTemplate: replacement)
-    } catch {
-      NSLog("replaceAll error: \(error)")
-      return self
-    }
-  }
-
-  func capitalizingFirstLetter() -> String {
-    return prefix(1).capitalized + dropFirst()
-  }
-
-  mutating func capitalizeFirstLetter() {
-    self = capitalizingFirstLetter()
-  }
-
-  func html2Attributed(fontScale: Double = 2.5) -> AttributedString {
-    guard let data = data(using: String.Encoding.utf8) else {
-      return ""
-    }
-
-    if let attr = try? NSMutableAttributedString(
-      data: data,
-      options: [
-        .documentType: NSAttributedString.DocumentType.html,
-        .characterEncoding: NSUTF8StringEncoding,
-      ], documentAttributes: nil)
-    {
-      let range = NSRange(location: 0, length: attr.length)
-      attr.enumerateAttribute(.font, in: range, options: .longestEffectiveRangeNotRequired) {
-        attrib, range, _ in
-        if let htmlFont = attrib as? UIFont {
-          let traits = htmlFont.fontDescriptor.symbolicTraits
-          var descrip = htmlFont.fontDescriptor.withFamily("Helvetica Neue")
-
-          if (traits.rawValue & UIFontDescriptor.SymbolicTraits.traitBold.rawValue) != 0 {
-            descrip = descrip.withSymbolicTraits(.traitBold)!
-          }
-
-          if (traits.rawValue & UIFontDescriptor.SymbolicTraits.traitItalic.rawValue) != 0 {
-            descrip = descrip.withSymbolicTraits(.traitItalic)!
-          }
-
-          attr.addAttribute(
-            .font, value: UIFont(descriptor: descrip, size: htmlFont.pointSize * fontScale),
-            range: range)
-        }
-      }
-
-      return AttributedString(attr)
-    }
-
-    return ""
-  }
-}
-
 extension Data {
   struct HexEncodingOptions: OptionSet {
     let rawValue: Int
@@ -391,43 +249,6 @@ extension String: ParameterEncoding {
     request.httpBody = data(using: .utf8, allowLossyConversion: false)
     return request
   }
-}
-
-/*
- func GenerateQRCodeUIImage(from string: String) -> UIImage {
-     let context = CIContext()
-     let filter = CIFilter.qrCodeGenerator()
-     filter.message = Data(string.utf8)
-
-     if let outputImage = filter.outputImage {
-         if let cgimg = context.createCGImage(outputImage, from: outputImage.extent) {
-             return UIImage(cgImage: cgimg)
-         }
-     }
-
-     return UIImage(systemName: "xmark.circle") ?? UIImage()
- }
- */
-
-func GenerateQRCode(from string: String) -> UIImage {
-  let ciContext = CIContext()
-
-  guard let data = string.data(using: .ascii, allowLossyConversion: false) else {
-    return UIImage()
-  }
-  let filter = CIFilter.qrCodeGenerator()
-  filter.message = data
-
-  if let ciImage = filter.outputImage {
-    if let cgImage = ciContext.createCGImage(
-      ciImage,
-      from: ciImage.extent
-    ) {
-      return UIImage(cgImage: cgImage)
-    }
-  }
-
-  return UIImage()
 }
 
 extension Request {
@@ -511,63 +332,6 @@ extension Double {
     formatter.unitsStyle = style
     return formatter.string(from: self) ?? ""
   }
-}
-
-extension Color {
-  init(hex: UInt, alpha: Double = 1) {
-    self.init(
-      .sRGB,
-      red: Double((hex >> 16) & 0xFF) / 255,
-      green: Double((hex >> 08) & 0xFF) / 255,
-      blue: Double((hex >> 00) & 0xFF) / 255,
-      opacity: alpha
-    )
-  }
-}
-
-func imageForPDF(
-  document: CGPDFDocument, pageNumber: Int, imageWidth: CGFloat = 0, imageHeight: CGFloat = 0
-) -> UIImage? {
-  guard let page = document.page(at: pageNumber) else { return nil }
-
-  var pageRect = page.getBoxRect(.mediaBox)
-
-  var scale = 1.0
-
-  if imageWidth > 0 {
-    scale = imageWidth / pageRect.size.width
-  } else if imageHeight > 0 {
-    scale = imageHeight / pageRect.size.height
-  }
-
-  // Clamp the scale because a larger scale just shrinks the content int the frame
-  /* if scale > 1 {
-       scale = 1.0
-   } */
-
-  pageRect.size = CGSize(
-    width: pageRect.size.width * scale,
-    height: pageRect.size.height * scale)
-  pageRect.origin = CGPoint.zero
-
-  UIGraphicsBeginImageContext(pageRect.size)
-  guard let context = UIGraphicsGetCurrentContext() else { return nil }
-  context.setFillColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0)
-  context.fill(pageRect)
-  context.saveGState()
-
-  // Rotate the PDF so that it’s the right way around
-  context.translateBy(x: 0.0, y: pageRect.size.height)
-  context.scaleBy(x: 1.0, y: -1.0)
-  context.scaleBy(x: scale, y: scale)
-  // context.concatenate(page.getDrawingTransform(.mediaBox, rect: pageRect, rotate: 0, preserveAspectRatio: true))
-
-  context.drawPDFPage(page)
-  context.restoreGState()
-
-  let image = UIGraphicsGetImageFromCurrentImageContext()
-  UIGraphicsEndImageContext()
-  return image
 }
 
 extension Int64 {
