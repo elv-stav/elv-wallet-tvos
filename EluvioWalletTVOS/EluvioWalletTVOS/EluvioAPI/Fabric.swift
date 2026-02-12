@@ -1845,7 +1845,7 @@ class Fabric: ObservableObject {
                     "getNFTData: could not get value from response \(response)"))
               }
 
-            case let .failure(error):
+            case .failure(let error):
               print("GetNFTData Request error: \(error.localizedDescription)")
               continuation.resume(throwing: error)
             }
@@ -1871,7 +1871,7 @@ class Fabric: ObservableObject {
               return
             }
             continuation.resume(returning: value)
-          case let .failure(error):
+          case .failure(let error):
             print("Request error: \(error.localizedDescription)")
             continuation.resume(throwing: error)
           }
@@ -1911,7 +1911,7 @@ class Fabric: ObservableObject {
         if let value = response.value as? [String: AnyObject] {
           completion(value, nil)
         }
-      case let .failure(error):
+      case .failure(let error):
         print("Start Device Code Flow Request error: \(error.localizedDescription)")
         completion(nil, response.error?.localizedDescription)
       }
@@ -1995,7 +1995,7 @@ class Fabric: ObservableObject {
         if let value = response.value as? [String: AnyObject] {
           completion(value, nil)
         }
-      case let .failure(error):
+      case .failure(let error):
         print("Get User Info Request error: \(error.localizedDescription)")
         completion(nil, response.error?.localizedDescription)
       }
@@ -2202,17 +2202,13 @@ class Fabric: ObservableObject {
       path = path.replaceFirst(of: "/qfab", with: "")
     }
 
-    path = NSString.path(withComponents: ["/", "q", hash, path])
+    path = NSString.path(withComponents: ["q", hash, path])
 
     if staticUrl {
       path = "/s/main\(path)"
     }
 
-    var urlString = baseUrl ?? ""
-
-    if urlString.isEmpty {
-      urlString = try getEndpoint()
-    }
+    let urlString = FabricConfigStore.shared.fabricBaseUrl
 
     guard let url = URL(string: urlString) else {
       throw FabricError.invalidURL("\(urlString)")
@@ -2229,10 +2225,7 @@ class Fabric: ObservableObject {
 
     var queryItems: [URLQueryItem] = []
     if includeAuth! {
-      var auth = fabricToken
-      if auth.isEmpty {
-        auth = createStaticToken()
-      }
+      var auth = AccountStore.shared.bestToken
       queryItems.append(URLQueryItem(name: "authorization", value: auth))
     }
 
@@ -2313,7 +2306,7 @@ class Fabric: ObservableObject {
           case .success:
             let value = JSON(response.value!)
             continuation.resume(returning: value)
-          case let .failure(error):
+          case .failure(let error):
             print("Get JSON Request error: \(error.localizedDescription)")
             continuation.resume(throwing: error)
           }
@@ -2362,7 +2355,7 @@ class Fabric: ObservableObject {
           switch response.result {
           case .success:
             continuation.resume(returning: response.value!)
-          case let .failure(error):
+          case .failure(let error):
             print("Get JSON Request error: \(error.localizedDescription)")
             continuation.resume(throwing: error)
           }
@@ -2422,7 +2415,7 @@ class Fabric: ObservableObject {
             return
           }
           completion(true)
-        case let .failure(error):
+        case .failure(let error):
           print("Check Token Request error: \(error.localizedDescription)")
           completion(false)
         }
