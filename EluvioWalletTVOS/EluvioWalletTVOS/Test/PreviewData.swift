@@ -255,7 +255,7 @@ enum PreviewData {
   // MARK: - Sample Media Property ViewModels (Display-Ready)
 
   static let samplePropertyViewModel: MediaPropertyViewModel = {
-    var vm = MediaPropertyViewModel()
+    var vm = MediaPropertyViewModel(model: MediaProperty())
     vm.id = "preview-prop-1"
     vm.title = "UFC"
     vm.name = "UFC"
@@ -269,7 +269,7 @@ enum PreviewData {
   static let samplePropertyViewModels: [MediaPropertyViewModel] = {
     let titles = ["UFC", "Fox Sports", "Warner Bros"]
     return titles.enumerated().map { index, title in
-      var vm = MediaPropertyViewModel()
+      var vm = MediaPropertyViewModel(model: MediaProperty())
       vm.id = "preview-prop-\(index)"
       vm.title = title
       vm.name = title
@@ -280,7 +280,7 @@ enum PreviewData {
   }()
 
   static let sampleCustomAppPropertyViewModel: MediaPropertyViewModel = {
-    var vm = MediaPropertyViewModel()
+    var vm = MediaPropertyViewModel(model: MediaProperty())
     vm.id = "preview-custom-1"
     vm.title = "Custom App"
     vm.name = "Custom App"

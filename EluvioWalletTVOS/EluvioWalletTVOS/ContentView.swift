@@ -53,8 +53,6 @@ struct ContentView: View {
     @State var errorMessage: String = ""
     @State var checkingViewState = false
 
-    @State private var selectedProperty: MediaPropertyViewModel = MediaPropertyViewModel()
-    
     @State var playerFinsished : Bool = false
     
     func reset() {

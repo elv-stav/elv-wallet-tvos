@@ -23,7 +23,7 @@ struct PropertyParam: Hashable {
 
 struct LoginParam: Hashable {
   var type: LoginType
-  var property: MediaProperty?
+  var property: MediaProperty
 }
 
 struct SearchParams {

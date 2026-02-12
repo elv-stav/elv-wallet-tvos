@@ -9,9 +9,14 @@ class PropertyStore {
   private init() {}
 
   func fetchProperties() async {
-    let response: MediaPropertiesResponse = await NetworkManager.shared.request("mw/properties")
+    do {
+      let response: MediaPropertiesResponse = try await NetworkManager.shared
+        .request("mw/properties")
 
-    properties = response.contents.map { MediaPropertyViewModel.create(mediaProperty: $0) }
+      properties = response.contents.map { MediaPropertyViewModel.create(mediaProperty: $0) }
+    } catch {
+      print("Error loading properties \(error)")
+    }
   }
   //  func getProperties(
   //    includePublic: Bool,

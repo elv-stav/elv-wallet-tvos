@@ -26,7 +26,7 @@ struct MediaPropertyViewModel: Identifiable, Codable, Equatable, Hashable {
   var permission_auth_state: JSON? = nil
   var purchaseImage: String = ""
   var hasAuth: Bool = false
-  var model: MediaProperty? = nil
+  var model: MediaProperty
 
   var startScreenImage: String = ""
   var startScreenBackground: String = ""

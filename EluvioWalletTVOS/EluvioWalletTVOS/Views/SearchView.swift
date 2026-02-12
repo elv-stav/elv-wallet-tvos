@@ -177,7 +177,6 @@ struct SearchView: View {
 
   @State var subProperties: [PropertySelector] = []
   @State var currentSubpropertyId: String = ""
-  @State var selectedProperty: MediaPropertyViewModel = .init()
   @State var refreshId: String = UUID().uuidString
 
   var margin: CGFloat = 0

@@ -17,12 +17,32 @@ class NetworkManager {
     self.session = Session(interceptor: interceptor)
   }
 
-  func request<T: Codable>(_ path: String) async -> T {
-    let response = await session.request(configStore.apiBaseUrl + path)
-      .debugLog()
-      .validate()
-      .serializingDecodable(T.self)
-      .response
+  func request<T: Codable>(
+    _ path: String,
+    method: HTTPMethod = .get,
+    parameters: Parameters = [:]
+  ) async throws -> T {
+    var url = URL(string: configStore.apiBaseUrl + path.trimmingPrefix("/"))!
+    if NetworkStore.shared.environment == .staging {
+      url = url.appending(queryItems: [URLQueryItem(name: "env", value: "staging")])
+    }
+    let headers: HTTPHeaders = [
+      "Accept": "application/json",
+      "Content-Type": "application/json",
+      "Authorization": "Bearer \(accountStore.bestToken)",
+    ]
+
+    let response = await session.request(
+      url,
+      method: method,
+      parameters: parameters,
+      encoding: method == .get ? URLEncoding.default : JSONEncoding.default,
+      headers: headers,
+    )
+    .debugLog()
+    .validate()
+    .serializingDecodable(T.self)
+    .response
     return response.value!
   }
 }

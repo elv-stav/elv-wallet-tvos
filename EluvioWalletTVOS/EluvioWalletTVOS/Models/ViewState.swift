@@ -124,19 +124,7 @@ class ViewState: ObservableObject {
   }
 
   /// Returns true if we can load the page
-  func login(_ _property: MediaProperty? = nil, eluvio: EluvioAPI, router: Router) {
-    var prop = _property
-
-    guard let property = prop else {
-      if eluvio.accountManager.currentAccount?.type == .Auth0 {
-        router.push(to: .login(LoginParam(type: .auth0)))
-        return
-      } else {
-        router.push(to: .login(LoginParam(type: .ory)))
-      }
-      return
-    }
-
+  func login(_ property: MediaProperty, eluvio: EluvioAPI, router: Router) {
     if let login = property.login {
       // debugPrint("login: ", login)
 

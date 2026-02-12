@@ -27,17 +27,11 @@ struct OryDeviceFlowView: View {
   @State var errorMessage = ""
   @State private var response = JSON()
 
-  var countDown: Timer!
-  var expired = false
-  var ClientId = ""
-  var Domain = ""
-  var GrantType = ""
-  @State var opacity: CGFloat = 0.0
   @State var isChecking = false
-  var property: MediaProperty? = nil
+  var property: MediaProperty
 
   var logo: String {
-    if let logo = eluvio.pathState.property?.login?["styling"]["logo_tv"] {
+    if let logo = property.login?["styling"]["logo_tv"] {
       do {
         return try eluvio.fabric.getUrlFromLink(link: logo)
       } catch {}
@@ -47,24 +41,12 @@ struct OryDeviceFlowView: View {
   }
 
   var backgroundImage: String {
-    if let image = eluvio.pathState.property?.login?["styling"]["background_image_tv"] {
+    if let image = property.login?["styling"]["background_image_tv"]
+      ?? property.login?["styling"]["background_image_desktop"]
+    {
       do {
         return try eluvio.fabric.getUrlFromLink(link: image)
       } catch {}
-    }
-
-    if let image = eluvio.pathState.property?.login?["styling"]["background_image_desktop"] {
-      do {
-        return try eluvio.fabric.getUrlFromLink(link: image)
-      } catch {}
-    }
-
-    return ""
-  }
-
-  var propertyId: String {
-    if let id = eluvio.pathState.property?.id {
-      return id
     }
 
     return ""
@@ -114,7 +96,6 @@ struct OryDeviceFlowView: View {
             Text("Request New Code")
           }
           Button(action: {
-            opacity = 0
             self.presentationMode.wrappedValue.dismiss()
           }) {
             Text("Back")
@@ -127,19 +108,11 @@ struct OryDeviceFlowView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .edgesIgnoringSafeArea(.all)
     .background(.thickMaterial)
-    .opacity(opacity)
     .accessibilityIdentifier("login_view")
-    .onAppear(perform: {
+    .task {
       debugPrint("OryDeviceFlowView pathState ", eluvio.pathState.path)
-      Task {
-        await self.regenerateCode()
-        await MainActor.run {
-          withAnimation(.easeInOut(duration: 2)) {
-            self.opacity = 1.0
-          }
-        }
-      }
-    })
+      await self.regenerateCode()
+    }
     .onReceive(timer) { _ in
       Task {
         await checkDeviceVerification(statusUrl: statusUrl)
@@ -158,21 +131,17 @@ struct OryDeviceFlowView: View {
 
   func regenerateCode() async {
     do {
-      guard let signer = eluvio.fabric.signer else {
-        print("MetaMaskFlowView regenerateCode() called without a signer.")
-        return
-      }
-
-      // let url = "https://wallet.contentfabric.io/login?pid=\(self.propertyId)&ory=true&action=login&mode=login&response=code&source=code&refresh=true&ttl=336"
-
       let nonce = EluvioAPI.NONCE_HASHED
+      let propertyId = property.id!
 
       let url =
         "\(APP_CONFIG.getWalletURL)/login?pid=\(propertyId)&action=login&mode=login&response=code&source=code&ttl=\(eluvio.ttlHours)&installId=\(nonce)&origin=\(UIDevice.current.name)"
 
       debugPrint("URL Code: ", url)
 
-      let json = try await signer.createAuthLogin(redirectUrl: url)
+      let parameters: [String: Any] = ["op": "create", "dest": url]
+      let json: JSON = await try NetworkManager.shared.request(
+        "/wlt/login/redirect/metamask", method: .post, parameters: parameters)
 
       response = json
 
@@ -186,7 +155,7 @@ struct OryDeviceFlowView: View {
       }
 
       debugPrint("URL: ", self.url)
-      self.url = try await signer.shortenUrl(url: _url)
+      self.url = await UrlShortener.shortenUrl(_url)
       debugPrint("Ory shortened URL: ", _url)
 
       code = json["id"].stringValue
@@ -267,7 +236,7 @@ struct OryDeviceFlowView: View {
         account.clusterToken = clusterToken
         account.refreshToken = refreshToken
 
-        if let login = property?.login {
+        if let login = property.login {
           var useAuth0 = login["settings"]["use_auth0"].boolValue
           var disableThirdParty = login["settings"]["disable_third_party_login"].boolValue
           var domain = ""
@@ -282,7 +251,7 @@ struct OryDeviceFlowView: View {
           }
         }
 
-        try await eluvio.signIn(account: account, property: property?.id ?? "")
+        try await eluvio.signIn(account: account, property: property.id ?? "")
         eluvio.needsRefresh()
         debugPrint("Ory Signing in done!")
       } catch {
@@ -314,7 +283,8 @@ struct OryDeviceFlowView: View {
 // MARK: - SwiftUI Previews
 
 #Preview("Ory Device Flow View") {
-  OryDeviceFlowView()
-    .environmentObject(EluvioAPI())
-    .preferredColorScheme(.dark)
+  // Disabled for now
+  //  OryDeviceFlowView()
+  //    .environmentObject(EluvioAPI())
+  //    .preferredColorScheme(.dark)
 }
