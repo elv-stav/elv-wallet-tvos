@@ -148,7 +148,6 @@ class EluvioAPI: ObservableObject {
 
   func signIn(account: Account, property: String) async throws {
     await signOut()
-    fabric.fabricToken = account.fabricToken
     try accountManager.addAndSetCurrentAccount(
       account: account, type: account.type, property: property)
     try await fabric.connect()
@@ -251,7 +250,6 @@ class EluvioAPI: ObservableObject {
         account.fabricToken = fabricToken
         account.refreshToken = refreshToken
         account.expiresAt = expiresAt
-        fabric.fabricToken = account.fabricToken
         // debugPrint("Got new token ", account.fabricToken)
         // debugPrint("Got new refresh token ", account.fabricToken)
         debugPrint("expires at ", account.expiresAt)

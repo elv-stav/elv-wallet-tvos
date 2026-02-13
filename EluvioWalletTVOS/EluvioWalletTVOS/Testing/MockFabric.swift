@@ -11,7 +11,7 @@ import SwiftyJSON
 
 class MockFabric: Fabric {
 
-  override func connect(network: String = "", token: String = "") async throws {
+  override func connect(network: String = "") async throws {
     debugPrint("MockFabric: skipping connection")
     // No-op for mock - we don't need real connections
   }

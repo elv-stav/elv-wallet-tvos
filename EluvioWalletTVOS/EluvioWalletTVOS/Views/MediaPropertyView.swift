@@ -99,7 +99,6 @@ struct MediaPropertyView: View {
 
         if let currentAccount = eluvio.accountManager.currentAccount {
           debugPrint("Setting current account and going to page.")
-          eluvio.fabric.fabricToken = currentAccount.fabricToken
           eluvio.pathState.propertyPage = property.main_page
           let param = PropertyParam(property: property)
           eluvio.pathState.path.append(.property(param))
@@ -130,7 +129,6 @@ struct MediaPropertyView: View {
         if let currentAccount = eluvio.accountManager.currentAccount {
           if currentAccount.type == .DEBUG {
             skipLogin = true
-            eluvio.fabric.fabricToken = currentAccount.fabricToken
           }
         }
 

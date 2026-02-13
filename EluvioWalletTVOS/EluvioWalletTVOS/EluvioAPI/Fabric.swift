@@ -99,8 +99,9 @@ class Fabric: ObservableObject {
   @Published
   var isRefreshing = false
 
-  @Published
-  var fabricToken: String = ""
+  var fabricToken: String {
+    AccountStore.shared.bestToken
+  }
 
   // TODO: Factor out authd api or rename this better
   var signer: RemoteSigner?
@@ -162,7 +163,7 @@ class Fabric: ObservableObject {
   }
 
   @MainActor
-  func connect(network: String = "", token: String = "") async throws {
+  func connect(network: String = "") async throws {
     debugPrint("Fabric connect: ", network)
     var network = network
 
@@ -214,13 +215,6 @@ class Fabric: ObservableObject {
     signer = RemoteSigner(ethApi: ethereumApi, authorityApi: asApi, network: network)
 
     UserDefaults.standard.set(network, forKey: "fabric_network")
-
-    // debugPrint("Static token: ", fabricToken)
-    if fabricToken == "", token == "" {
-      fabricToken = createStaticToken()
-    } else if !token.isEmpty {
-      fabricToken = token
-    }
 
     debugPrint("Connected network: ", self.network)
   }
@@ -1683,7 +1677,6 @@ class Fabric: ObservableObject {
 
   func reset() {
     signer = nil
-    fabricToken = ""
     resetWalletData()
 
     UserDefaults.standard.removeObject(forKey: "fabric_network")
