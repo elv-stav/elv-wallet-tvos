@@ -26,6 +26,7 @@ struct EluvioWalletTVOSApp: App {
           .environmentObject(router)
       }
       .edgesIgnoringSafeArea(.all)
+      .task { try? await eluvio.fabric.connect() }
     }
   }
 }
