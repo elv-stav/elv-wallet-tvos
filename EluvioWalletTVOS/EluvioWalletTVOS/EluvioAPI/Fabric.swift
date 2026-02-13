@@ -63,8 +63,9 @@ class Fabric: ObservableObject {
 
   var previousRefreshHash = SHA256.hash(data: Data())
 
-  @Published
-  var configuration: FabricConfiguration? = nil
+  private var configuration: FabricConfiguration {
+    FabricConfigStore.shared.config
+  }
 
   // These will only show up on staging flag
   // var devProperties : [String] = ["iq__3TKGNyZHdYGBe7mfPrHcJzzJCheA"]
@@ -129,37 +130,12 @@ class Fabric: ObservableObject {
       }
     }
 
-    guard let config = configuration else {
-      throw FabricError.configError("No configuration set")
-    }
-
-    let endpoint = config.getFabricAPI()[currentEnpointIndex]
+    let endpoint = FabricConfigStore.shared.fabricBaseUrl
     if endpoint.isEmpty {
       throw FabricError.configError("Could not get endpoint from config")
     }
 
     return endpoint
-  }
-
-  func getNetworkConfig(network: String? = nil) throws -> NetworkConfig {
-    var network = network
-    if network == nil {
-      guard
-        let savedNetwork = UserDefaults.standard.object(forKey: "fabric_network")
-          as? String
-      else {
-        throw FabricError.configError(
-          "GetNetworkConfig Error, saved network configuration not found.")
-      }
-
-      network = savedNetwork
-    }
-
-    guard let config = APP_CONFIG.network[network ?? "main"] else {
-      throw FabricError.configError("Error, configuration network not found \(network ?? "nil")")
-    }
-
-    return config
   }
 
   @MainActor
@@ -192,23 +168,9 @@ class Fabric: ObservableObject {
       throw FabricError.invalidURL("\(self.configUrl)")
     }
 
-    // Use the async variant of URLSession to fetch data
-    // Code might suspend here
-    let (data, _) = try await URLSession.shared.data(from: url)
+    let ethereumApi = configuration.getEthereumAPI()
 
-    let str = String(decoding: data, as: UTF8.self)
-
-    print("Fabric config response: \(str)")
-
-    let config = try JSONDecoder().decode(FabricConfiguration.self, from: data)
-    setConfiguration(configuration: config)
-    guard let ethereumApi = configuration?.getEthereumAPI() else {
-      throw FabricError.configError("Error getting ethereum apis from config: \(configuration)")
-    }
-
-    guard let asApi = configuration?.getAuthServices() else {
-      throw FabricError.configError("Error getting authority apis from config: \(configuration)")
-    }
+    let asApi = configuration.getAuthServices()
 
     debugPrint("Authority API: \(asApi)")
 
@@ -220,15 +182,7 @@ class Fabric: ObservableObject {
   }
 
   func getContentSpaceId() throws -> String {
-    guard let spaceId = configuration?.qspace.id else {
-      throw FabricError.configError("Error getting spaceId from config: \(configuration)")
-    }
-    return spaceId
-  }
-
-  func setConfiguration(configuration: FabricConfiguration) {
-    self.configuration = configuration
-    print("QSPACE_ID: \(self.configuration?.qspace.id)")
+    return configuration.qspace.id
   }
 
   func getTenantId(objectId: String) async throws -> String {
@@ -1564,12 +1518,7 @@ class Fabric: ObservableObject {
   {
     var login = LoginResponse()
     if !external {
-      guard let config = configuration else {
-        print("Not configured.")
-        throw FabricError.configError("Not configured.")
-      }
-
-      var urlString = config.getAuthServices()[0] + "/wlt/login/jwt"
+      var urlString = FabricConfigStore.shared.apiBaseUrl + "/wlt/login/jwt"
 
       if external {
         urlString = "https://wlt.stg.svc.eluv.io/as/wlt/login/jwt"
@@ -1635,11 +1584,6 @@ class Fabric: ObservableObject {
       throw FabricError.configError("Could not get signer.")
     }
 
-    guard let config = configuration else {
-      print("Not configured.")
-      throw FabricError.configError("Not configured.")
-    }
-
     var response = try await login(idToken: idToken, address: address, external: external)
     var authToken = ""
     return try await signer.createFabricToken(
@@ -1652,11 +1596,6 @@ class Fabric: ObservableObject {
   ) async throws -> String {
     guard let signer = signer else {
       throw FabricError.configError("Could not get signer.")
-    }
-
-    guard let config = configuration else {
-      print("Not configured.")
-      throw FabricError.configError("Not configured.")
     }
 
     return try await signer.createFabricToken(
@@ -2378,30 +2317,6 @@ class Fabric: ObservableObject {
 
     debugPrint("Could not find token")
     return nil
-  }
-
-  func createStaticToken() -> String {
-    do {
-      let qspaceId = try getContentSpaceId()
-      let dict: [String: Any] = ["qspace_id": qspaceId]
-      let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
-      let jsonString = String(data: jsonData, encoding: String.Encoding.utf8)!
-      return jsonString.base64()
-    } catch {
-      print(error.localizedDescription)
-    }
-
-    return ""
-  }
-
-  func createUrl(path: String, token: String = "") -> String {
-    do {
-      return try getEndpoint() + path
-        + "?authorization=\(token.isEmpty ? createStaticToken() : token)"
-    } catch {
-      print(error.localizedDescription)
-    }
-    return ""
   }
 
   // ELV-CLIENT API
