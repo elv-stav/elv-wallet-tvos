@@ -216,7 +216,6 @@ struct MediaPropertyDetailView: View {
       do {
         while true {
           await PropertyStore.shared.fetchProperty(id: propertyId)
-          debugPrint("stav: do the thing \(propertyId)")
           try await Task.sleep(for: .minutes(1))
         }
       } catch {

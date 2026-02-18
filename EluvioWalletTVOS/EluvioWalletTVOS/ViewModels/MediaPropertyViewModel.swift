@@ -40,30 +40,13 @@ struct MediaPropertyViewModel: Identifiable, Codable, Equatable, Hashable {
   }
 
   static func create(mediaProperty: MediaProperty) -> MediaPropertyViewModel {
-    var image = ""
+    let image = mediaProperty.image?.url ?? ""
 
-    // debugPrint("Fabric: ", fabric)
-    // debugPrint("image: ", mediaProperty.image)
-    do {
-      image = try getUrlFromLink(link: mediaProperty.image)
-    } catch {
-      // print("Could not create image URL \(error)")
-    }
+    let startScreenImage = mediaProperty.start_screen_logo?.url ?? ""
 
-    var startScreenImage = ""
-    do {
-      startScreenImage = try getUrlFromLink(link: mediaProperty.start_screen_logo)
-    } catch {}
+    let startScreenBackground = mediaProperty.start_screen_background?.url ?? ""
 
-    var startScreenBackground = ""
-    do {
-      startScreenBackground = try getUrlFromLink(link: mediaProperty.start_screen_background)
-    } catch {}
-
-    var backgroundImage = ""
-    do {
-      backgroundImage = try getUrlFromLink(link: mediaProperty.image_tv)
-    } catch {}
+    let backgroundImage = mediaProperty.image_tv?.url ?? ""
 
     var purchaseImage = ""
     do {

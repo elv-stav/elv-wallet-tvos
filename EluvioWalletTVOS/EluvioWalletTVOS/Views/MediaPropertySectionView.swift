@@ -67,10 +67,7 @@ struct MediaPropertySectionGridView: View {
   var useScale = false
 
   var logoText: String {
-    if let display = section.display {
-      return display["logo_text"].stringValue
-    }
-    return ""
+    return section.display?.logo_text ?? ""
   }
 
   // @State var inlineBackgroundUrl: String? = nil
@@ -118,11 +115,7 @@ struct MediaPropertySectionGridView: View {
       self.refreshId = eluvio.refreshId
 
       if let display = section.display {
-        do {
-          logoUrl = try eluvio.fabric.getUrlFromLink(link: display["logo"])
-
-        } catch {}
-
+        logoUrl = display.logo?.url
         /*
          do {
              inlineBackgroundUrl = try eluvio.fabric.getUrlFromLink(link: display["inline_background_image"])
@@ -163,28 +156,15 @@ struct MediaPropertyRegularSectionView: View {
   }
 
   var title: String {
-    if let display = section.display {
-      return display["title"].stringValue
-    }
-    return ""
+    return section.displayTitle
   }
 
   var titleIcon: String {
-    if let display = section.display {
-      do {
-        let icon = try eluvio.fabric.getUrlFromLink(link: display["title_icon"])
-        debugPrint("display ", icon)
-        return icon
-      } catch {
-        // print("error ", error)
-        return ""
-      }
-    }
-    return ""
+    return section.display?.title_icon?.url ?? ""
   }
 
   var isDisplayable: Bool {
-    if section.display?["display_format"].stringValue == "carousel" {
+    if section.display?.display_format == "carousel" {
       return true
     }
 
@@ -193,10 +173,7 @@ struct MediaPropertyRegularSectionView: View {
 
   @State var logoUrl: String? = nil
   var logoText: String {
-    if let display = section.display {
-      return display["logo_text"].stringValue
-    }
-    return ""
+    return section.display?.logo_text ?? ""
   }
 
   @State var inlineBackgroundUrl: String? = nil
@@ -219,7 +196,7 @@ struct MediaPropertyRegularSectionView: View {
   }
 
   var hAlignment: HorizontalAlignment {
-    if let justification = section.display?["justification"].stringValue {
+    if let justification = section.display?.justification {
       if justification.lowercased() == "left" {
         return .leading
       }
@@ -235,7 +212,7 @@ struct MediaPropertyRegularSectionView: View {
   }
 
   var alignment: Alignment {
-    if let justification = section.display?["justification"].stringValue {
+    if let justification = section.display?.justification {
       if justification.lowercased() == "left" {
         return .leading
       }
@@ -251,11 +228,7 @@ struct MediaPropertyRegularSectionView: View {
   }
 
   var forceAspectRatio: String {
-    if let display = section.display {
-      return display["aspect_ratio"].stringValue
-    }
-
-    return ""
+    return section.display?.aspect_ratio ?? ""
   }
 
   var body: some View {
@@ -400,15 +373,10 @@ struct MediaPropertyRegularSectionView: View {
 
     Task {
       if let display = section.display {
-        do {
-          logoUrl = try eluvio.fabric.getUrlFromLink(link: display["logo"])
-        } catch {}
+        logoUrl = display.logo?.url
 
         if lookForBackground {
-          do {
-            inlineBackgroundUrl = try eluvio.fabric.getUrlFromLink(
-              link: display["inline_background_image"])
-          } catch {}
+          inlineBackgroundUrl = display.inline_background_image?.url
         }
       }
 
@@ -500,16 +468,9 @@ struct MediaPropertySectionBannerView: View {
                           permissionIds: permission.permissionItemIds)
                         debugPrint("URL ", url)
 
-                        var backgroundImage = ""
-
                         let property = try await eluvio.fabric.getProperty(property: propertyId)
 
-                        do {
-                          backgroundImage = try eluvio.fabric.getUrlFromLink(
-                            link: property?.image_tv ?? "")
-                        } catch {
-                          // print("Could not create image URL \(error)")
-                        }
+                        let backgroundImage = property?.image_tv?.url ?? ""
 
                         let params = HtmlParams(url: url, backgroundImage: backgroundImage)
                         eluvio.pathState.path.append(.html(params))
@@ -529,7 +490,7 @@ struct MediaPropertySectionBannerView: View {
 
                 do {
                   let property = try await eluvio.fabric.getProperty(property: propertyId)
-                  backgroundImage = try eluvio.fabric.getUrlFromLink(link: property?.image_tv ?? "")
+                  backgroundImage = property?.image_tv?.url ?? ""
                 } catch let FabricError.apiError(code, response, error) {
                   eluvio.handleApiError(code: code, response: response, error: error)
                   return
@@ -588,32 +549,15 @@ struct MediaPropertySectionView: View {
   }
 
   var title: String {
-    if let display = section.display {
-      return display["title"].stringValue
-    }
-    return ""
+    return section.displayTitle
   }
 
   var titleIcon: String {
-    if let display = section.display {
-      do {
-        let icon = try eluvio.fabric.getUrlFromLink(link: display["title_icon"])
-        debugPrint("display ", icon)
-        return icon
-      } catch {
-        // print("error ", error)
-        return ""
-      }
-    }
-    return ""
+    return section.display?.title_icon?.url ?? ""
   }
 
   var isDisplayable: Bool {
-    if section.display?["display_format"].stringValue == "carousel" || isHero {
-      return true
-    }
-
-    return false
+    return section.display?.display_format == "carousel" || isHero
   }
 
   var isRegular: Bool {
@@ -621,17 +565,11 @@ struct MediaPropertySectionView: View {
   }
 
   var isHero: Bool {
-    if section.display?["display_format"].stringValue == "hero" {
-      return true
-    }
-    return false
+    return section.display?.display_format == "hero"
   }
 
   var isBanner: Bool {
-    if section.display?["display_format"].stringValue == "banner" {
-      return true
-    }
-    return false
+    return section.display?.display_format == "banner"
   }
 
   var isContainer: Bool {
@@ -642,25 +580,16 @@ struct MediaPropertySectionView: View {
   }
 
   var isGrid: Bool {
-    if section.display?["display_format"].stringValue == "grid" {
-      return true
-    }
-    return false
+    return section.display?.display_format == "grid"
   }
 
   var isFullBleed: Bool {
-    if section.display?["full_bleed"].boolValue == true {
-      return true
-    }
-    return false
+    return section.display?.full_bleed == true
   }
 
   @State var logoUrl: String? = nil
   var logoText: String {
-    if let display = section.display {
-      return display["logo_text"].stringValue
-    }
-    return ""
+    return section.display?.logo_text ?? ""
   }
 
   @State var playerItem: AVPlayerItem? = nil
@@ -722,7 +651,7 @@ struct MediaPropertySectionView: View {
   }
 
   var hAlignment: HorizontalAlignment {
-    if let justification = section.display?["justification"].stringValue {
+    if let justification = section.display?.justification {
       if justification.lowercased() == "left" {
         return .leading
       }
@@ -738,7 +667,7 @@ struct MediaPropertySectionView: View {
   }
 
   var alignment: Alignment {
-    if let justification = section.display?["justification"].stringValue {
+    if let justification = section.display?.justification {
       if justification.lowercased() == "left" {
         return .leading
       }
@@ -792,15 +721,7 @@ struct MediaPropertySectionView: View {
       }
     }
 
-    if let display = section.display {
-      if let hide = display["hide_on_tv"].bool {
-        if hide {
-          return true
-        }
-      }
-    }
-
-    return false
+    return section.display?.hide_on_tv == true
   }
 
   var disable: Bool {
@@ -811,11 +732,7 @@ struct MediaPropertySectionView: View {
   }
 
   var forceAspectRatio: String {
-    if let display = section.display {
-      return display["aspect_ratio"].stringValue
-    }
-
-    return ""
+    return section.display?.aspect_ratio ?? ""
   }
 
   var body: some View {
@@ -962,12 +879,7 @@ struct MediaPropertySectionView: View {
         debugPrint("Error getting section info:", error)
       }
 
-      if let display = section.display {
-        do {
-          inlineBackgroundUrl = try eluvio.fabric.getUrlFromLink(
-            link: display["inline_background_image"])
-        } catch {}
-      }
+      inlineBackgroundUrl = section.display?.inline_background_image?.url
     }
   }
 }

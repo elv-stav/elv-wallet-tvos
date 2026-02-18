@@ -53,10 +53,7 @@ struct SectionGridView: View {
   }
 
   var title: String {
-    if let display = section.display {
-      return display["title"].stringValue
-    }
-    return ""
+    return section.displayTitle
   }
 
   var scale: CGFloat {
@@ -189,12 +186,7 @@ struct SectionGridView: View {
         debugPrint("Error processing Section Grid Items: ", error)
       }
       if showBackground {
-        if let display = section.display {
-          do {
-            inlineBackgroundUrl = try eluvio.fabric.getUrlFromLink(
-              link: display["inline_background_image"])
-          } catch {}
-        }
+        inlineBackgroundUrl = section.display?.inline_background_image?.url
       }
     }
   }

@@ -4,7 +4,9 @@ import Observation
 class PropertyStore {
   static let shared = PropertyStore()
 
+  // Cache of "discoverable" Properties - those returned in the normal /properties call
   var properties: [MediaPropertyViewModel] = []
+
   // Properties that were fetched by the client, but aren't in the Discover page
   private var undiscoverableProperties: [String: MediaPropertyViewModel] = [:]
 

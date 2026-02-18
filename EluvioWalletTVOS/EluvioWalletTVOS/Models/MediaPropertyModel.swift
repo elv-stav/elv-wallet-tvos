@@ -23,10 +23,10 @@ class MediaProperty: Codable, Identifiable, Hashable {
   var associated_marketplaces: [AssociatedMarketplaces]?
   var header_logo: JSON?
   var id: String = ""
-  var image: JSON?
-  var image_tv: JSON?
-  var start_screen_logo: JSON?
-  var start_screen_background: JSON?
+  var image: ImageLink?
+  var image_tv: ImageLink?
+  var start_screen_logo: ImageLink?
+  var start_screen_background: ImageLink?
   var login: JSON?
   var name: String?
   var title: String?
@@ -61,8 +61,8 @@ enum PermissionBehavior: String, Codable, Hashable {
   case hide = "hide"
   case disable = "disable"
   case showPurchase = "show_purchase"
-  case showIfUnauthorized = "show_alternate_page"
-  case showAlternativePage = "show_if_unauthorized"
+  case showIfUnauthorized = "show_if_unauthorized"
+  case showAlternativePage = "show_alternate_page"
   // Server didn't return a response we recognized (usually "")
   case undefined
 
@@ -129,7 +129,7 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
   var content: [MediaPropertySectionItem]? = []
   var description: String?
   var authorized: Bool?
-  var display: JSON?
+  var display: DisplaySettings?
   var label: String?
   var permissions: PermissionsDto?
   var type: String?
@@ -138,19 +138,19 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
   var resolvedPermission: ResolvedPermission? = nil
 
   var displayLimit: Int {
-    display?["display_limit"].intValue ?? 0
+      display?.display_limit ?? 0
   }
 
   var displayTitle: String {
-    display?["title"].stringValue ?? ""
+      display?.title ?? ""
   }
 
   var displaySubtitle: String {
-    display?["subtitle"].stringValue ?? ""
+      display?.subtitle ?? ""
   }
 
   var displayJustification: String {
-    display?["justification"].stringValue ?? ""
+      display?.justification ?? ""
   }
 
   static func == (lhs: MediaPropertySection, rhs: MediaPropertySection) -> Bool {
@@ -166,7 +166,7 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
     id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
     content = try container.decodeIfPresent([MediaPropertySectionItem].self, forKey: .content) ?? []
     description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
-    display = try container.decodeIfPresent(JSON.self, forKey: .display) ?? nil
+    display = try container.decodeIfPresent(DisplaySettings.self, forKey: .display) ?? nil
     label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
     permissions = try container.decodeIfPresent(PermissionsDto.self, forKey: .permissions) ?? nil
     type = try container.decodeIfPresent(String.self, forKey: .type) ?? ""
