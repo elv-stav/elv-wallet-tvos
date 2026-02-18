@@ -255,17 +255,5 @@ struct MediaPropertiesView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .task {
-      debugPrint("Properties number: ", properties.count)
-
-      var count = 0
-      for group in propertiesGroups {
-        for property in group {
-          count += 1
-        }
-      }
-
-      debugPrint("PropertyGroups number: ", count)
-    }
   }
 }

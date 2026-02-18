@@ -9,7 +9,6 @@ import Alamofire
 import Base58Swift
 import CryptoKit
 import Foundation
-import JsonRPC
 import RLP
 import SwiftKeccak
 import SwiftyJSON
@@ -19,46 +18,21 @@ enum APIEnvironment: String {
   case staging
 }
 
-struct JRPCParams: Codable {
-  var jsonrpc = "2.0"
-  var id = 1
-  var method: String
-  var params: [String]
-}
-
 class RemoteSigner {
   var ethApi: [String]
   var authorityApi: [String]
   var currentEthIndex = 0
   var currentAuthIndex = 0
   var network: String
-  var environment: APIEnvironment = .prod
+
+  private var environment: APIEnvironment {
+    NetworkStore.shared.environment
+  }
 
   init(ethApi: [String], authorityApi: [String], network: String) {
     self.ethApi = ethApi
     self.authorityApi = authorityApi
     self.network = network
-
-    if let env = UserDefaults.standard.object(forKey: "api_environment")
-      as? String
-    {
-      if env == "staging" {
-        environment = .staging
-      } else {
-        environment = .prod
-      }
-    } else {
-      print("Could not get api_environment from user defaults")
-      environment = .prod
-    }
-  }
-
-  func setEnvironment(env: APIEnvironment) {
-    environment = env
-  }
-
-  func getEnvironment() -> APIEnvironment {
-    return environment
   }
 
   // TODO: implement fail over
@@ -90,12 +64,6 @@ class RemoteSigner {
     }
 
     return endpoint
-  }
-
-  func makeElvMasterCall(methodName: String, params: [AnyEncodable]) async throws -> String {
-    let rpc = try JsonRpc(.http(url: URL(string: getEthEndpoint())!), queue: .main)
-
-    return try await rpc.call(method: methodName, params: params, String.self, String.self)
   }
 
   // TODO: Convert this to responseDecodable
@@ -150,7 +118,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -160,7 +128,7 @@ class RemoteSigner {
               let hash = SHA256.hash(data: response.data ?? Data())
               continuation.resume(returning: (JSON(result), hash))
             }
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -204,7 +172,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -214,7 +182,7 @@ class RemoteSigner {
               continuation.resume(returning: JSON(result))
             }
 
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -232,7 +200,7 @@ class RemoteSigner {
   }
 
   func getProperty(
-    property: String = "", noCache: Bool = false, accessCode: String,
+    property: String = "", accessCode: String,
     parameters: [String: String] = [:]
   ) async throws -> MediaProperty {
     // var result : MediaPropertiesResponse = try loadJsonFile("properties.json")
@@ -243,10 +211,6 @@ class RemoteSigner {
 
         if !property.isEmpty {
           endpoint = endpoint.appending("/\(property)")
-        }
-
-        if noCache {
-          endpoint = endpoint.appending("?no_cache=true")
         }
 
         if environment != .prod {
@@ -276,7 +240,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -285,7 +249,7 @@ class RemoteSigner {
             } else {
               continuation.resume(returning: result)
             }
-          case let .failure(error):
+          case .failure(let error):
             print("Get property error: \(error)")
 
             continuation.resume(
@@ -339,7 +303,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -349,7 +313,7 @@ class RemoteSigner {
               continuation.resume(returning: result)
             }
 
-          case let .failure(error):
+          case .failure(let error):
             // print("Get properties error: \(error)")
             var respJSON = JSON()
             do {
@@ -406,7 +370,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -416,7 +380,7 @@ class RemoteSigner {
                 continuation.resume(returning: respJSON)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               print("Get properties sections error: \(error)")
               var respJSON = JSON()
               do {
@@ -479,7 +443,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -489,7 +453,7 @@ class RemoteSigner {
                 continuation.resume(returning: result.contents)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -543,7 +507,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -553,7 +517,7 @@ class RemoteSigner {
                 continuation.resume(returning: respJSON)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -570,14 +534,14 @@ class RemoteSigner {
     }
   }
 
-  func getPropertyPermissions(propertyId: String, accessCode: String, noCache: Bool = true)
+  func getPropertyPermissions(propertyId: String, accessCode: String)
     async throws -> JSON
   {
     return try await withCheckedThrowingContinuation { continuation in
       do {
         var endpoint = try self.getAuthEndpoint()
         endpoint = endpoint.appending(
-          "/mw/properties/\(propertyId)/permissions?no_cache=\(noCache)")
+          "/mw/properties/\(propertyId)/permissions?no_cache=true")
 
         if environment != .prod {
           endpoint = endpoint.appending("&env=\(environment)")
@@ -604,7 +568,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -614,7 +578,7 @@ class RemoteSigner {
                 continuation.resume(returning: respJSON)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -632,7 +596,7 @@ class RemoteSigner {
   }
 
   func getPropertySections(
-    property: String, noCache: Bool = false, sections: [String] = [], accessCode: String
+    property: String, sections: [String] = [], accessCode: String
   ) async throws -> MediaPropertySectionsResponse {
     // var result : MediaPropertiesResponse = try loadJsonFile("properties.json")
     return try await withCheckedThrowingContinuation { continuation in
@@ -643,10 +607,6 @@ class RemoteSigner {
         // endpoint = endpoint.appending("/mw/properties/\(property)/sections")
         if environment != .prod {
           endpoint = endpoint.appending("&env=\(environment)")
-        }
-
-        if noCache {
-          endpoint = endpoint.appending("&no_cache=true")
         }
 
         print("getPropertySection Request: \(endpoint)")
@@ -675,7 +635,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -685,7 +645,7 @@ class RemoteSigner {
                 continuation.resume(returning: result)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -730,7 +690,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -740,7 +700,7 @@ class RemoteSigner {
               continuation.resume(returning: result)
             }
 
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -758,7 +718,7 @@ class RemoteSigner {
   }
 
   func getPropertyPageSections(
-    property: String, page: String, noCache: Bool = false, accessCode: String,
+    property: String, page: String, accessCode: String,
     parameters: [String: String] = [:]
   ) async throws -> MediaPropertySectionsResponse {
     // var result : MediaPropertiesResponse = try loadJsonFile("properties.json")
@@ -771,10 +731,6 @@ class RemoteSigner {
         // endpoint = endpoint.appending("/mw/properties/\(property)/pages/\(page)/sections?")
         if environment != .prod {
           endpoint = endpoint.appending("&env=\(environment)")
-        }
-
-        if noCache {
-          endpoint = endpoint.appending("&no_cache=true")
         }
 
         let headers: HTTPHeaders = [
@@ -793,7 +749,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -803,7 +759,7 @@ class RemoteSigner {
               continuation.resume(returning: result)
             }
 
-          case let .failure(error):
+          case .failure(let error):
             continuation.resume(
               throwing: FabricError.apiError(
                 code: response.response?.statusCode ?? 0, response: respJSON, error: error))
@@ -816,7 +772,7 @@ class RemoteSigner {
   }
 
   func getMediaItems(
-    property: String, noCache: Bool = false, mediaItems: [String] = [], accessCode: String
+    property: String, mediaItems: [String] = [], accessCode: String
   ) async throws -> MediaPropertyItemsResponse {
     return try await withCheckedThrowingContinuation { continuation in
       do {
@@ -824,10 +780,6 @@ class RemoteSigner {
         endpoint = endpoint.appending("/mw/properties/\(property)/media_items?")
         if environment != .prod {
           endpoint = endpoint.appending("&env=\(environment)")
-        }
-
-        if noCache {
-          endpoint = endpoint.appending("&no_cache=true")
         }
 
         print("getPropertySection Request: \(endpoint)")
@@ -854,7 +806,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -864,7 +816,7 @@ class RemoteSigner {
                 continuation.resume(returning: result)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -911,9 +863,9 @@ class RemoteSigner {
         .debugLog()
         .responseJSON { response in
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             continuation.resume(returning: JSON(result))
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -965,9 +917,9 @@ class RemoteSigner {
           .debugLog()
           .responseJSON { response in
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               continuation.resume(returning: JSON(result))
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -1007,9 +959,9 @@ class RemoteSigner {
         )
         .responseJSON { response in
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             continuation.resume(returning: JSON(result))
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -1060,9 +1012,9 @@ class RemoteSigner {
           .debugLog()
           .responseJSON { response in
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               continuation.resume(returning: JSON(result))
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -1167,7 +1119,7 @@ class RemoteSigner {
             } catch {}
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -1177,7 +1129,7 @@ class RemoteSigner {
                 continuation.resume(returning: result)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -1236,7 +1188,7 @@ class RemoteSigner {
             debugPrint("refresh response: ", respJSON)
 
             switch response.result {
-            case let .success(result):
+            case .success(let result):
               if respJSON["errors"].exists() {
                 continuation.resume(
                   throwing: FabricError.apiError(
@@ -1252,7 +1204,7 @@ class RemoteSigner {
                 continuation.resume(returning: respJSON)
               }
 
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -1408,7 +1360,7 @@ class RemoteSigner {
                 throwing: FabricError.unexpectedResponse(
                   "signDigest: Could not get value from response \(response)"))
             }
-          case let .failure(error):
+          case .failure(let error):
             print("Request error: \(error.localizedDescription)")
             continuation.resume(throwing: error)
           }
@@ -1443,9 +1395,9 @@ class RemoteSigner {
         .debugLog()
         .responseJSON { response in
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             continuation.resume(returning: JSON(result))
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -1491,7 +1443,7 @@ class RemoteSigner {
           } catch {}
 
           switch response.result {
-          case let .success(result):
+          case .success(let result):
             if respJSON["errors"].exists() {
               continuation.resume(
                 throwing: FabricError.apiError(
@@ -1501,7 +1453,7 @@ class RemoteSigner {
               continuation.resume(returning: respJSON)
             }
 
-          case let .failure(error):
+          case .failure(let error):
             var respJSON = JSON()
             do {
               respJSON = try JSON(data: response.data ?? Data())
@@ -1572,7 +1524,7 @@ class RemoteSigner {
                   throwing: FabricError.unexpectedResponse(
                     "postWalletStatus: could not get value from response \(response)"))
               }
-            case let .failure(error):
+            case .failure(let error):
               var respJSON = JSON()
               do {
                 respJSON = try JSON(data: response.data ?? Data())
@@ -1621,7 +1573,7 @@ class RemoteSigner {
         } catch {}
 
         switch response.result {
-        case let .success(result):
+        case .success(let result):
           if respJSON["errors"].exists() {
             continuation.resume(
               throwing: FabricError.apiError(
@@ -1631,7 +1583,7 @@ class RemoteSigner {
             continuation.resume(returning: respJSON)
           }
 
-        case let .failure(error):
+        case .failure(let error):
           var respJSON = JSON()
           do {
             respJSON = try JSON(data: response.data ?? Data())

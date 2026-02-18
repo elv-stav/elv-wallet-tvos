@@ -21,7 +21,6 @@
 		B0CD050429EBB06400511E7F /* SDWebImageSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = B0CD050329EBB06400511E7F /* SDWebImageSwiftUI */; };
 		B0D839572DDBE88300CDC7BB /* MUXSDKStats in Frameworks */ = {isa = PBXBuildFile; productRef = B0D839562DDBE88300CDC7BB /* MUXSDKStats */; };
 		B0D8395A2DDE4CDC00CDC7BB /* VarInt in Frameworks */ = {isa = PBXBuildFile; productRef = B0D839592DDE4CDC00CDC7BB /* VarInt */; };
-		B0D839642DDF2C8700CDC7BB /* JsonRPC in Frameworks */ = {isa = PBXBuildFile; productRef = B0D839632DDF2C8700CDC7BB /* JsonRPC */; };
 		B0E60F9229CD84160079661E /* Auth0 in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9129CD84160079661E /* Auth0 */; };
 		B0E60F9529CD84420079661E /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9429CD84420079661E /* Alamofire */; };
 		B0E60F9829CD84900079661E /* SwiftEventBus in Frameworks */ = {isa = PBXBuildFile; productRef = B0E60F9729CD84900079661E /* SwiftEventBus */; };
@@ -137,7 +136,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				B0670F5329D55FBE00676872 /* QGrid in Frameworks */,
-				B0D839642DDF2C8700CDC7BB /* JsonRPC in Frameworks */,
 				B0E60F9B29CD84AF0079661E /* Base58Swift in Frameworks */,
 				B0670F6429DBFC5900676872 /* RLP in Frameworks */,
 				B0D8395A2DDE4CDC00CDC7BB /* VarInt in Frameworks */,
@@ -351,7 +349,6 @@
 				B09897FC2CB7288100C1D590 /* ExtrasBase64 */,
 				B0D839562DDBE88300CDC7BB /* MUXSDKStats */,
 				B0D839592DDE4CDC00CDC7BB /* VarInt */,
-				B0D839632DDF2C8700CDC7BB /* JsonRPC */,
 			);
 			productName = EluvioWalletTVOS;
 			productReference = B0E60F6C29CC23510079661E /* EluvioWalletTVOS.app */;
@@ -424,7 +421,6 @@
 				B09897F92CB7282C00C1D590 /* XCRemoteSwiftPackageReference "swift-extras-base64" */,
 				B0D839552DDBE88300CDC7BB /* XCRemoteSwiftPackageReference "mux-stats-sdk-avplayer" */,
 				B0D839582DDE495600CDC7BB /* XCRemoteSwiftPackageReference "swift-varint" */,
-				B0D839622DDF2C8700CDC7BB /* XCRemoteSwiftPackageReference "JsonRPC.swift" */,
 			);
 			productRefGroup = B0E60F6D29CC23510079661E /* Products */;
 			projectDirPath = "";
@@ -824,14 +820,6 @@
 				minimumVersion = 0.0.2;
 			};
 		};
-		B0D839622DDF2C8700CDC7BB /* XCRemoteSwiftPackageReference "JsonRPC.swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/tesseract-one/JsonRPC.swift.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.2.3;
-			};
-		};
 		B0E60F9029CD84160079661E /* XCRemoteSwiftPackageReference "Auth0" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/auth0/Auth0.swift";
@@ -939,11 +927,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B0D839582DDE495600CDC7BB /* XCRemoteSwiftPackageReference "swift-varint" */;
 			productName = VarInt;
-		};
-		B0D839632DDF2C8700CDC7BB /* JsonRPC */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B0D839622DDF2C8700CDC7BB /* XCRemoteSwiftPackageReference "JsonRPC.swift" */;
-			productName = JsonRPC;
 		};
 		B0E60F9129CD84160079661E /* Auth0 */ = {
 			isa = XCSwiftPackageProductDependency;

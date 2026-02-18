@@ -10,7 +10,6 @@ import Auth0
 import Base58Swift
 import CryptoKit
 import Foundation
-import JsonRPC
 import SwiftyJSON
 import UUIDShortener
 
@@ -183,20 +182,6 @@ class Fabric: ObservableObject {
 
   func getContentSpaceId() throws -> String {
     return configuration.qspace.id
-  }
-
-  func getTenantId(objectId: String) async throws -> String {
-    guard let signer = signer else {
-      throw FabricError.configError("Signer not available")
-    }
-
-    let params: [AnyEncodable] = try [
-      AnyEncodable(getContentSpaceId()),
-      AnyEncodable(objectId),
-    ]
-    return try await signer.makeElvMasterCall(
-      methodName: "elv_getTenantById",
-      params: params)
   }
 
   func parseNfts(_ nfts: [JSON], propertyId: String) async throws -> [NFTModel] {
@@ -987,13 +972,6 @@ class Fabric: ObservableObject {
     }
   }
 
-  func setEnvironment(env: APIEnvironment) {
-    environment = env
-    if let signer = signer {
-      signer.setEnvironment(env: env)
-    }
-  }
-
   func getWalletBaseUrl() -> String {
     let env = getEnvironment()
 
@@ -1122,27 +1100,25 @@ class Fabric: ObservableObject {
 
   func getProperties(
     includePublic: Bool,
-    noCache: Bool = false,
     noAuth: Bool = false,
     newFetch: Bool = true,
     devMode: Bool = false,
     properties: [String]? = nil
   ) async throws -> [MediaProperty] {
     debugPrint(
-      "Fabric getProperties includingPublic \(includePublic) noCache \(noCache) noAuth \(noAuth) newFetch \(newFetch)"
+      "Fabric getProperties includingPublic \(includePublic) noAuth \(noAuth) newFetch \(newFetch)"
     )
 
     guard let signer = signer else {
       throw FabricError.configError("Signer not initialized.")
     }
 
-    if noCache || newFetch || mediaProperties.contents.isEmpty {
+    if newFetch || mediaProperties.contents.isEmpty {
       var response = MediaPropertiesResponse()
       if let allowedProperties = properties {
         if !allowedProperties.isEmpty {
           for propertyId in allowedProperties {
-            if let prop = try await getProperty(property: propertyId, noCache: true, newFetch: true)
-            {
+            if let prop = try await getProperty(property: propertyId, newFetch: true) {
               response.contents.insert(prop, at: 0)
               debugPrint("added allowed prop ", prop.title)
             }
@@ -1154,7 +1130,6 @@ class Fabric: ObservableObject {
 
       response = try await signer.getProperties(
         includePublic: includePublic,
-        noCache: noCache,
         accessCode: noAuth ? "" : fabricToken)
       if devMode {
         for propertyId in devProperties {
@@ -1212,7 +1187,7 @@ class Fabric: ObservableObject {
 
   // var TESTING = false
 
-  func getProperty(property: String, noCache: Bool = false, newFetch: Bool = false) async throws
+  func getProperty(property: String, newFetch: Bool = false) async throws
     -> MediaProperty?
   {
     guard let signer = signer else {
@@ -1222,9 +1197,8 @@ class Fabric: ObservableObject {
     // debugPrint("getProperty \(property) noCache \(noCache) token \(self.fabricToken)")
     var mediaProperty = mediaPropertiesCache[property]
 
-    if mediaPropertiesCache.isEmpty || noCache || mediaProperty == nil || newFetch {
-      mediaProperty = try await signer.getProperty(
-        property: property, noCache: noCache, accessCode: fabricToken)
+    if mediaPropertiesCache.isEmpty || mediaProperty == nil || newFetch {
+      mediaProperty = try await signer.getProperty(property: property, accessCode: fabricToken)
       // debugPrint("Found property ", mediaProperty?.title)
       mediaPropertiesCache[property] = mediaProperty
     }
@@ -1266,9 +1240,9 @@ class Fabric: ObservableObject {
   }
 
   func getPropertySections(
-    property: String, sections: [String], noCache: Bool = false, newFetch: Bool = false
+    property: String, sections: [String], newFetch: Bool = false
   ) async throws -> [MediaPropertySection] {
-    if mediaPropertiesSectionCache.isEmpty || noCache || newFetch {
+    if mediaPropertiesSectionCache.isEmpty || newFetch {
       try await getAndCachePropertySections(property: property, sections: sections)
     }
 
@@ -1298,14 +1272,14 @@ class Fabric: ObservableObject {
   }
 
   func getPropertyPageSections(
-    property: String, page: String, noCache: Bool = false, newFetch _: Bool = false
+    property: String, page: String, newFetch _: Bool = false
   ) async throws -> [MediaPropertySection] {
     guard let signer = signer else {
       throw FabricError.configError("Could not get signer.")
     }
 
     let result = try await signer.getPropertyPageSections(
-      property: property, page: page, noCache: noCache, accessCode: fabricToken)
+      property: property, page: page, accessCode: fabricToken)
     do {
       try await cachePropertySections(property: property, sections: result.contents)
     } catch {
@@ -1364,7 +1338,7 @@ class Fabric: ObservableObject {
   }
 
   func getAndCachePropertySections(
-    property: String, sections: [String], noCache: Bool = false, clearCache _: Bool = true
+    property: String, sections: [String], clearCache _: Bool = true
   ) async throws {
     debugPrint("getAndCachePropertySections property \(property) ", sections)
     guard let signer = signer else {
@@ -1372,7 +1346,7 @@ class Fabric: ObservableObject {
     }
 
     let result = try await signer.getPropertySections(
-      property: property, noCache: noCache, sections: sections, accessCode: fabricToken)
+      property: property, sections: sections, accessCode: fabricToken)
 
     try await cachePropertySections(property: property, sections: result.contents)
   }
@@ -1422,12 +1396,7 @@ class Fabric: ObservableObject {
     var mediaProperties = mediaPropertiesCache
 
     for property in properties.contents {
-      if let id = property.id {
-        if id.isEmpty {
-          continue
-        }
-        mediaProperties[id] = property
-      }
+      mediaProperties[property.id] = property
     }
 
     let props = mediaProperties
@@ -1503,13 +1472,13 @@ class Fabric: ObservableObject {
       property: property, primaryFilter: primaryFilter, accessCode: fabricToken)
   }
 
-  func getPropertyPermissions(propertyId: String, noCache: Bool = true) async throws -> JSON {
+  func getPropertyPermissions(propertyId: String) async throws -> JSON {
     guard let signer = signer else {
       throw FabricError.configError("Could not get signer.")
     }
 
     return try await signer.getPropertyPermissions(
-      propertyId: propertyId, accessCode: fabricToken, noCache: noCache)
+      propertyId: propertyId, accessCode: fabricToken)
   }
 
   /// exchanges id token for cluster token
@@ -2346,30 +2315,28 @@ class Fabric: ObservableObject {
 
     let authState = mediaProperty?.permission_auth_state ?? JSON()
 
-    if let perms = mediaProperty?.permissions?["property_permissions"].arrayValue {
+    if let perms = mediaProperty?.permissions?.property_permissions {
       result.authorized = checkPermissionIds(permissionIds: perms, authState: authState)
     }
 
     // debugPrint("Property permissions ", mediaProperty?.permissions)
 
-    if let _behavior = mediaProperty?.permissions?["behavior"] {
-      do {
-        result.behavior = try getBehavior(json: _behavior)
-        if let altPageId = mediaProperty?.permissions?["property_permissions_alternate_page_id"] {
-          if result.behavior == .showAlternativePage && !altPageId.stringValue.isEmpty {
-            result.alternatePageId = altPageId.stringValue
-            // debugPrint("setting alternatePageId from property ", result.alternatePageId)
-          }
+    if let behavior = mediaProperty?.permissions?.behavior {
+      result.behavior = behavior
+      if let altPageId = mediaProperty?.permissions?.property_permissions_alternate_page_id {
+        if result.behavior == .showAlternativePage && !altPageId.isEmpty {
+          result.alternatePageId = altPageId
+          // debugPrint("setting alternatePageId from property ", result.alternatePageId)
         }
+      }
 
-        if let secondaryPurchaseOption = mediaProperty?.permissions?[
-          "secondary_market_purchase_option"]
-        {
-          if result.behavior == .showPurchase && !secondaryPurchaseOption.stringValue.isEmpty {
-            result.secondaryPurchaseOption = secondaryPurchaseOption.stringValue
-          }
+      if let secondaryPurchaseOption = mediaProperty?.permissions?
+        .secondary_market_purchase_option
+      {
+        if result.behavior == .showPurchase && !secondaryPurchaseOption.isEmpty {
+          result.secondaryPurchaseOption = secondaryPurchaseOption
         }
-      } catch {}
+      }
     }
 
     var pageId = pageId
@@ -2378,30 +2345,26 @@ class Fabric: ObservableObject {
     }
 
     if let page = try await getPropertyPage(propertyId: propertyId, pageId: pageId) {
-      if let perms = page.permissions?["page_permissions"].arrayValue {
+      if let perms = page.permissions?.page_permissions {
         result.authorized = checkPermissionIds(permissionIds: perms, authState: authState)
       }
 
       // debugPrint("Page permissions ", page.permissions)
 
-      if let _behavior = page.permissions?["page_permissions_behavior"] {
-        do {
-          result.behavior = try getBehavior(json: _behavior)
+      if let behavior = page.permissions?.page_permissions_behavior {
+        result.behavior = behavior
 
-          if let altPageId = page.permissions?["page_permissions_alternate_page_id"] {
-            if result.behavior == .showAlternativePage && !altPageId.stringValue.isEmpty {
-              result.alternatePageId = altPageId.stringValue
-              // debugPrint("setting alternatePageId from page ", result.alternatePageId)
-            }
+        if let altPageId = page.permissions?.page_permissions_alternate_page_id {
+          if result.behavior == .showAlternativePage && !altPageId.isEmpty {
+            result.alternatePageId = altPageId
+            // debugPrint("setting alternatePageId from page ", result.alternatePageId)
           }
+        }
 
-          if let secondaryPurchaseOption = page.permissions?["secondary_market_purchase_option"] {
-            if result.behavior == .showPurchase && !secondaryPurchaseOption.stringValue.isEmpty {
-              result.secondaryPurchaseOption = secondaryPurchaseOption.stringValue
-            }
+        if let secondaryPurchaseOption = page.permissions?.secondary_market_purchase_option {
+          if result.behavior == .showPurchase && !secondaryPurchaseOption.isEmpty {
+            result.secondaryPurchaseOption = secondaryPurchaseOption
           }
-        } catch {
-          debugPrint("Couldn't get page behavior ", error.localizedDescription)
         }
       }
     }
@@ -2435,41 +2398,28 @@ class Fabric: ObservableObject {
 
     // debugPrint("Property Permissions ", mediaProperty?.permissions)
 
-    var searchBehavior: PermisionBehavior = .Hide
-    do {
-      searchBehavior = try getBehavior(
-        json: mediaProperty?.permissions?["search_permission_behavior"])
-    } catch {}
+    let searchBehavior = mediaProperty?.permissions?.search_permissions_behavior ?? .hide
 
-    var searchAltPageId = mediaProperty?.permissions?["search_permissions_alternate_page_id"]
-      .stringValue
+    if let behavior = mediaProperty?.permissions?.behavior {
+      result.behavior = behavior
+      // debugPrint("Setting property behavior ", result.behavior)
 
-    var searchPurchaseOption = mediaProperty?.permissions?[
-      "search_permissions_secondary_market_purchase_option"
-    ].stringValue
-
-    if let _behavior = mediaProperty?.permissions?["behavior"] {
-      do {
-        result.behavior = try getBehavior(json: _behavior)
-        // debugPrint("Setting property behavior ", result.behavior)
-
-        if let altPageId = mediaProperty?.permissions?["alternate_page_id"] {
-          if result.behavior == .showAlternativePage && !altPageId.stringValue.isEmpty {
-            result.alternatePageId = altPageId.stringValue
-          }
+      if let altPageId = mediaProperty?.permissions?.alternate_page_id {
+        if result.behavior == .showAlternativePage && !altPageId.isEmpty {
+          result.alternatePageId = altPageId
         }
+      }
 
-        if let secondaryPurchaseOption = mediaProperty?.permissions?[
-          "secondary_market_purchase_option"]
+      if let secondaryPurchaseOption = mediaProperty?.permissions?
+        .secondary_market_purchase_option
+      {
+        if result.behavior == .showPurchase && !secondaryPurchaseOption.isEmpty
+          && result.secondaryPurchaseOption.isEmpty
         {
-          if result.behavior == .showPurchase && !secondaryPurchaseOption.stringValue.isEmpty
-            && result.secondaryPurchaseOption.isEmpty
-          {
-            result.secondaryPurchaseOption = secondaryPurchaseOption.stringValue
-            // debugPrint("Found Property secondaryPurchaseOption ", result.secondaryPurchaseOption)
-          }
+          result.secondaryPurchaseOption = secondaryPurchaseOption
+          // debugPrint("Found Property secondaryPurchaseOption ", result.secondaryPurchaseOption)
         }
-      } catch {}
+      }
     }
 
     var pageId = pageId
@@ -2480,26 +2430,24 @@ class Fabric: ObservableObject {
     if let page = try await getPropertyPage(propertyId: propertyId, pageId: pageId) {
       // debugPrint("Page Permissions ", page.permissions)
 
-      if let _behavior = page.permissions?["behavior"] {
-        do {
-          result.behavior = try getBehavior(json: _behavior)
-          // debugPrint("Setting page behavior ", result.behavior)
+      if let behavior = page.permissions?.behavior {
+        result.behavior = behavior
+        // debugPrint("Setting page behavior ", result.behavior)
 
-          if let altPageId = page.permissions?["alternate_page_id"] {
-            if result.behavior == .showAlternativePage && !altPageId.stringValue.isEmpty {
-              result.alternatePageId = altPageId.stringValue
-            }
+        if let altPageId = page.permissions?.alternate_page_id {
+          if result.behavior == .showAlternativePage && !altPageId.isEmpty {
+            result.alternatePageId = altPageId
           }
+        }
 
-          if let secondaryPurchaseOption = page.permissions?["secondary_market_purchase_option"] {
-            if result.behavior == .showPurchase && !secondaryPurchaseOption.stringValue.isEmpty
-              && result.secondaryPurchaseOption.isEmpty
-            {
-              result.secondaryPurchaseOption = secondaryPurchaseOption.stringValue
-              // debugPrint("Found Page secondaryPurchaseOption ", result.secondaryPurchaseOption)
-            }
+        if let secondaryPurchaseOption = page.permissions?.secondary_market_purchase_option {
+          if result.behavior == .showPurchase && !secondaryPurchaseOption.isEmpty
+            && result.secondaryPurchaseOption.isEmpty
+          {
+            result.secondaryPurchaseOption = secondaryPurchaseOption
+            // debugPrint("Found Page secondaryPurchaseOption ", result.secondaryPurchaseOption)
           }
-        } catch {}
+        }
       }
     }
 
@@ -2514,25 +2462,24 @@ class Fabric: ObservableObject {
       if !response.isEmpty {
         let section = response[0]
         // debugPrint("Found section permissions", section.permissions)
-        if let _behavior = section.permissions?["behavior"] {
+        if let behavior = section.permissions?.behavior {
           do {
-            result.behavior = try getBehavior(json: _behavior)
+            result.behavior = behavior
             // debugPrint("Setting section behavior ", result.behavior)
           } catch {}
 
-          if let altPageId = section.permissions?["alternate_page_id"] {
-            if result.behavior == .showAlternativePage && !altPageId.stringValue.isEmpty {
-              result.alternatePageId = altPageId.stringValue
+          if let altPageId = section.permissions?.alternate_page_id {
+            if result.behavior == .showAlternativePage && !altPageId.isEmpty {
+              result.alternatePageId = altPageId
               // debugPrint("Found alternatePageId ", result.alternatePageId)
             }
           }
 
-          if let secondaryPurchaseOption = section.permissions?["secondary_market_purchase_option"]
-          {
-            if result.behavior == .showPurchase && !secondaryPurchaseOption.stringValue.isEmpty
+          if let secondaryPurchaseOption = section.permissions?.secondary_market_purchase_option {
+            if result.behavior == .showPurchase && !secondaryPurchaseOption.isEmpty
               && result.secondaryPurchaseOption.isEmpty
             {
-              result.secondaryPurchaseOption = secondaryPurchaseOption.stringValue
+              result.secondaryPurchaseOption = secondaryPurchaseOption
               // debugPrint("Found section secondaryPurchaseOption ", result.secondaryPurchaseOption)
             }
           }
@@ -2544,41 +2491,33 @@ class Fabric: ObservableObject {
             result.cause = "Section permissions"
           }
 
-          if let permissionItemsArr = section.permissions?["permission_item_ids"] {
-            if !permissionItemsArr.arrayValue.isEmpty {
-              result.permissionItemIds = []
-              for item in permissionItemsArr.arrayValue {
-                result.permissionItemIds.append(item.stringValue)
-              }
-            }
-          }
-
+          result.permissionItemIds = section.permissions?.permission_item_ids ?? []
           if result.authorized && !sectionItemId.isEmpty {
             // debugPrint("Finding sectionID ", sectionItemId)
 
             if let sectionItem = section.content?.first(where: { $0.id == sectionItemId }) {
               // debugPrint("Found sectionItem permissions", sectionItem.permissions)
 
-              if let _behavior = sectionItem.permissions?["behavior"] {
+              if let behavior = sectionItem.permissions?.behavior {
                 do {
-                  result.behavior = try getBehavior(json: _behavior)
+                  result.behavior = behavior
                   // debugPrint("Setting sectionItem behavior: ", result.behavior)
                 } catch {}
 
-                if let altPageId = sectionItem.permissions?["alternate_page_id"] {
-                  if result.behavior == .showAlternativePage && !altPageId.stringValue.isEmpty {
-                    result.alternatePageId = altPageId.stringValue
+                if let altPageId = sectionItem.permissions?.alternate_page_id {
+                  if result.behavior == .showAlternativePage && !altPageId.isEmpty {
+                    result.alternatePageId = altPageId
                   }
                 }
 
-                if let secondaryPurchaseOption = sectionItem.permissions?[
-                  "secondary_market_purchase_option"]
+                if let secondaryPurchaseOption = sectionItem.permissions?
+                  .secondary_market_purchase_option
                 {
                   if result.behavior == .showPurchase
-                    && !secondaryPurchaseOption.stringValue.isEmpty
+                    && !secondaryPurchaseOption.isEmpty
                     && result.secondaryPurchaseOption.isEmpty
                   {
-                    result.secondaryPurchaseOption = secondaryPurchaseOption.stringValue
+                    result.secondaryPurchaseOption = secondaryPurchaseOption
                     // debugPrint("Found Section Item secondaryPurchaseOption ", result.secondaryPurchaseOption)
                   }
                 }
@@ -2586,11 +2525,11 @@ class Fabric: ObservableObject {
 
               result.authorized = isAuthorized(
                 permission: sectionItem.permissions, authState: authState)
-              if let permissionItemsArr = sectionItem.permissions?["permission_item_ids"] {
-                if !permissionItemsArr.arrayValue.isEmpty {
+              if let permissionItemsArr = sectionItem.permissions?.permission_item_ids {
+                if !permissionItemsArr.isEmpty {
                   result.permissionItemIds = []
-                  for item in permissionItemsArr.arrayValue {
-                    result.permissionItemIds.append(item.stringValue)
+                  for item in permissionItemsArr {
+                    result.permissionItemIds.append(item)
                   }
                 }
               }
@@ -2662,7 +2601,7 @@ class Fabric: ObservableObject {
           } else {
             if !isPublic && result.behavior == .showPurchase {
               result.authorized = false
-              result.behavior = .Hide
+              result.behavior = .hide
             }
           }
         }
@@ -2671,32 +2610,11 @@ class Fabric: ObservableObject {
 
     if result.behavior == .showIfUnauthorized {
       result.authorized = !result.authorized
-      result.behavior = .Hide
+      result.behavior = .hide
     }
 
     // debugPrint("******* resolve Content Permission Finished ****** ")
     return result
-  }
-
-  func getBehavior(json: JSON?) throws -> PermisionBehavior {
-    if let behavior = json {
-      switch behavior.stringValue.lowercased() {
-      case "hide":
-        return .Hide
-      case "disable":
-        return .Disable
-      case "show_alternate_page":
-        return .showAlternativePage
-      case "show_if_unauthorized":
-        return .showIfUnauthorized
-      case "show_purchase":
-        return .showPurchase
-      default:
-        throw FabricError.unexpectedResponse("no behavior defined.")
-      }
-    }
-
-    return .Hide
   }
 
   func isMediaAuthorized(permission: JSON?, authState: JSON) -> Bool {
@@ -2728,23 +2646,15 @@ class Fabric: ObservableObject {
     return true
   }
 
-  func isAuthorized(permission: JSON?, authState: JSON) -> Bool {
-    if let permission = permission {
-      if permission.isEmpty {
-        return true
-      }
+  func isAuthorized(permission: PermissionsDto?, authState: JSON) -> Bool {
+    guard let permission = permission else { return true }
 
-      if permission["permission_item_ids"].arrayValue.isEmpty {
-        return true
-      }
+    guard let permissionIds = permission.permission_item_ids else { return true }
 
-      return checkPermissionIds(
-        permissionIds: permission["permission_item_ids"].arrayValue, authState: authState)
-    }
-    return true
+    return checkPermissionIds(permissionIds: permissionIds, authState: authState)
   }
 
-  func checkPermissionIds(permissionIds: [JSON], authState: JSON) -> Bool {
+  func checkPermissionIds(permissionIds: [String], authState: JSON) -> Bool {
     // debugPrint("checkPermissionIds")
 
     if permissionIds.isEmpty {
@@ -2753,7 +2663,7 @@ class Fabric: ObservableObject {
 
     for id in permissionIds {
       if !authState.isEmpty {
-        if authState[id.stringValue]["authorized"].boolValue {
+        if authState[id]["authorized"].boolValue {
           return true
         }
       }
@@ -2780,13 +2690,13 @@ class Fabric: ObservableObject {
 
 struct ResolvedPermission: Codable, Hashable {
   var authorized: Bool = true
-  var behavior: PermisionBehavior = .Hide
+  var behavior: PermissionBehavior = .hide
   var hide: Bool {
-    return !authorized && behavior == .Hide
+    return !authorized && behavior == .hide
   }
 
   var disable: Bool {
-    return !authorized && behavior == .Disable
+    return !authorized && behavior == .disable
   }
 
   var purchaseGate: Bool {
@@ -2801,8 +2711,4 @@ struct ResolvedPermission: Codable, Hashable {
   var alternatePageId: String = ""
   var permissionItemIds: [String] = []
   var cause: String = ""
-}
-
-enum PermisionBehavior: Codable, Hashable {
-  case Hide, Disable, showPurchase, showIfUnauthorized, showAlternativePage
 }

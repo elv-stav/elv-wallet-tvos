@@ -141,7 +141,7 @@ struct ProfileView: View {
         self.asNode = try eluvio.fabric.signer?.getAuthEndpoint() ?? ""
         self.ethNode = try eluvio.fabric.signer?.getEthEndpoint() ?? ""
 
-        self.isStaging = eluvio.getEnvironment().rawValue == "staging"
+        self.isStaging = NetworkStore.shared.environment == .staging
         self.isDeveloper = eluvio.getDevMode()
         self.tokenExpiresAt = eluvio.accountManager.currentAccount?.expiresAtDateString ?? ""
         self.isDebugNode = eluvio.isDebugNode()

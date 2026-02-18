@@ -4,14 +4,7 @@ extension Routes {
   @ViewBuilder var view: some View {
     switch self {
     case .property(let params):
-      if let propertyId = params.property?.id {
-        MediaPropertyDetailView(propertyId: propertyId, pageId: params.pageId)
-      } else {
-        Text("Could not load property.")
-          .font(.title)
-          .background(.black)
-          .edgesIgnoringSafeArea(.all)
-      }
+      MediaPropertyDetailView(propertyId: params.property.id, pageId: params.pageId)
     case .html(let params):
       QRView(url: params.url, backgroundImage: params.backgroundImage, title: params.title)
 

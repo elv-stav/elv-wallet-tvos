@@ -39,7 +39,7 @@ struct DeviceFlowView: View {
 
   @State var isChecking = false
 
-  var property: MediaProperty?
+  let property: MediaProperty
 
   var logo: String {
     if let logo = eluvio.pathState.property?.login?["styling"]["logo_tv"] {
@@ -67,7 +67,7 @@ struct DeviceFlowView: View {
     return ""
   }
 
-  init(property: MediaProperty?) {
+  init(property: MediaProperty) {
     // print("SignInView init()")
     ClientId = "O1trRaT8nCpLke9e37P98Cs9Y8NLpoar"
     Domain = "prod-elv.us.auth0.com"
@@ -171,16 +171,16 @@ struct DeviceFlowView: View {
   }
 
   func regenerateCode() {
-    debugPrint("DeviceFlowView Auth0 regenerate Code ", property?.login?["settings"])
+    debugPrint("DeviceFlowView Auth0 regenerate Code ", property.login?["settings"])
     var clientId = ClientId
     var domain = Domain
-    let useAuth0 = property?.login?["settings"]["use_auth0"].boolValue ?? false
+    let useAuth0 = property.login?["settings"]["use_auth0"].boolValue ?? false
     let disableThirdParty =
-      property?.login?["settings"]["disable_third_party_login"].boolValue ?? false
+      property.login?["settings"]["disable_third_party_login"].boolValue ?? false
 
     if useAuth0, disableThirdParty == false {
-      clientId = property?.login?["settings"]["auth0_native_client_id"].stringValue ?? ClientId
-      domain = property?.login?["settings"]["auth0_domain"].stringValue ?? Domain
+      clientId = property.login?["settings"]["auth0_native_client_id"].stringValue ?? ClientId
+      domain = property.login?["settings"]["auth0_domain"].stringValue ?? Domain
       useThirdParty = true
     }
 
@@ -335,7 +335,7 @@ struct DeviceFlowView: View {
               account.login = login
               account.expiresAt = Date().now + duration
               account.email = email
-              try await eluvio.signIn(account: account, property: property?.id ?? "")
+              try await eluvio.signIn(account: account, property: property.id)
               eluvio.needsRefresh()
 
             } catch {
@@ -368,7 +368,7 @@ struct DeviceFlowView: View {
 // MARK: - SwiftUI Previews
 
 #Preview("Device Flow View") {
-  DeviceFlowView(property: nil)
+  DeviceFlowView(property: MediaProperty())
     .environmentObject(EluvioAPI())
     .preferredColorScheme(.dark)
 }

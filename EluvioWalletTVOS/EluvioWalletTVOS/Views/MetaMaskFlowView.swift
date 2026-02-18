@@ -203,7 +203,7 @@ struct MetaMaskFlowView: View {
       debugPrint("Sign in finished.")
       let last = eluvio.pathState.path.popLast()
       debugPrint("Popped the path state.")
-      let params = PropertyParam(property: newProperty)
+      let params = PropertyParam(property: newProperty!)
       eluvio.pathState.path.append(.property(params))
     }
 

@@ -18,7 +18,6 @@ class MockFabric: Fabric {
 
   override func getProperties(
     includePublic: Bool = false,
-    noCache: Bool = false,
     noAuth: Bool = false,
     newFetch: Bool = false,
     devMode: Bool = false,
@@ -30,7 +29,6 @@ class MockFabric: Fabric {
 
   override func getProperty(
     property: String,
-    noCache: Bool = false,
     newFetch: Bool = false
   ) async throws -> MediaProperty? {
     debugPrint("MockFabric: returning mock property for \(property)")
@@ -48,7 +46,6 @@ class MockFabric: Fabric {
   override func getPropertyPageSections(
     property: String,
     page: String,
-    noCache: Bool = false,
     newFetch: Bool = false
   ) async throws -> [MediaPropertySection] {
     debugPrint("MockFabric: returning mock sections")
@@ -57,7 +54,6 @@ class MockFabric: Fabric {
 
   override func getPropertyPermissions(
     propertyId: String,
-    noCache: Bool = true
   ) async throws -> JSON {
     debugPrint("MockFabric: returning mock permissions")
     return JSON(["permission_auth_state": [:]])

@@ -125,7 +125,7 @@ enum PreviewData {
 
   static let authorizedPermission = ResolvedPermission(
     authorized: true,
-    behavior: .Hide
+    behavior: .hide
   )
 
   static let unauthorizedPermission: ResolvedPermission = {

@@ -17,7 +17,7 @@ struct MediaGridParams: Hashable {
 }
 
 struct PropertyParam: Hashable {
-  var property: MediaProperty?
+  var property: MediaProperty
   var pageId: String = "main"
 }
 

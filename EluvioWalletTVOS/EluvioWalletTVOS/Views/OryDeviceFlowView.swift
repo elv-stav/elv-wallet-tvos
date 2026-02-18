@@ -132,7 +132,7 @@ struct OryDeviceFlowView: View {
   func regenerateCode() async {
     do {
       let nonce = EluvioAPI.NONCE_HASHED
-      let propertyId = property.id!
+      let propertyId = property.id
 
       let url =
         "\(APP_CONFIG.getWalletURL)/login?pid=\(propertyId)&action=login&mode=login&response=code&source=code&ttl=\(eluvio.ttlHours)&installId=\(nonce)&origin=\(UIDevice.current.name)"

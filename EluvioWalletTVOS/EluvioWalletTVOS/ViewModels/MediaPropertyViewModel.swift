@@ -21,7 +21,7 @@ struct MediaPropertyViewModel: Identifiable, Codable, Equatable, Hashable {
   var logoAlt: String = ""
   var position: String = ""
   var sections: [String] = []
-  var permissions: JSON? = nil
+  var permissions: PermissionsDto? = nil
   var main_page: MediaPropertyPage? = nil
   var permission_auth_state: JSON? = nil
   var purchaseImage: String = ""

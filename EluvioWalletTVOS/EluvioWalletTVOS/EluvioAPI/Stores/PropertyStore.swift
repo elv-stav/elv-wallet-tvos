@@ -5,19 +5,44 @@ class PropertyStore {
   static let shared = PropertyStore()
 
   var properties: [MediaPropertyViewModel] = []
+  // Properties that were fetched by the client, but aren't in the Discover page
+  private var undiscoverableProperties: [String: MediaPropertyViewModel] = [:]
 
   private init() {}
 
-  func fetchProperties() async {
+  func fetchProperties(includePublic: Bool = true) async {
     do {
       let response: MediaPropertiesResponse = try await NetworkManager.shared
-        .request("mw/properties")
-
+        .request("mw/properties?include_public=\(includePublic)")
       properties = response.contents.map { MediaPropertyViewModel.create(mediaProperty: $0) }
     } catch {
       print("Error loading properties \(error)")
     }
   }
+
+  func fetchProperty(id: String) async {
+    do {
+      let response: MediaProperty = try await NetworkManager.shared.request("mw/properties/\(id)")
+      debugPrint("Fetched single property: \(id)")
+      let property = MediaPropertyViewModel.create(mediaProperty: response)
+
+      if let index = properties.firstIndex(where: { $0.id == id }) {
+        properties[index] = property
+      } else {
+        // Property doesn't exist in "Discover" page, cache separately
+        undiscoverableProperties[id] = property
+      }
+    } catch {
+      print("Error loading property \(id)")
+    }
+  }
+
+  func getProperty(id: String) -> MediaPropertyViewModel? {
+    // Given the amount of Properties we are dealing with (sub 100), iterating like this should be
+    // pretty fast and we don't need to bother with a hashmap for quick lookups by id
+    return properties.first { $0.id == id } ?? undiscoverableProperties[id]
+  }
+
   //  func getProperties(
   //    includePublic: Bool,
   //    noCache: Bool = false,

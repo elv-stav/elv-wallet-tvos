@@ -110,13 +110,8 @@ class EluvioAPI: ObservableObject {
 
   @MainActor
   func setEnvironment(env: APIEnvironment) {
-    UserDefaults.standard.set(env.rawValue, forKey: "api_environment")
-    fabric.setEnvironment(env: env)
+    NetworkStore.shared.environment = env
     needsRefresh()
-  }
-
-  func getEnvironment() -> APIEnvironment {
-    return fabric.getEnvironment()
   }
 
   @MainActor

@@ -22,7 +22,7 @@ struct ResponsePaging: Codable {
 class MediaProperty: Codable, Identifiable, Hashable {
   var associated_marketplaces: [AssociatedMarketplaces]?
   var header_logo: JSON?
-  var id: String?
+  var id: String = ""
   var image: JSON?
   var image_tv: JSON?
   var start_screen_logo: JSON?
@@ -38,13 +38,13 @@ class MediaProperty: Codable, Identifiable, Hashable {
   var permission_auth_state: JSON?
   var permission_auth_state_raw: JSON?
   var permission_sets: [String]?
-  var permissions: JSON?
+  var permissions: PermissionsDto?
   var require_login: Bool?
   var slug: String?
   var sections: [String: MediaPropertySection]?
   var purchase_settings: JSON?
   var subproperties: [String]?
-  var tenant: JSON?
+  var tenant: TenantDto?
   var property_selection: JSON?
   var domain: JSON?
 
@@ -57,6 +57,46 @@ class MediaProperty: Codable, Identifiable, Hashable {
   }
 }
 
+enum PermissionBehavior: String, Codable, Hashable {
+  case hide = "hide"
+  case disable = "disable"
+  case showPurchase = "show_purchase"
+  case showIfUnauthorized = "show_alternate_page"
+  case showAlternativePage = "show_if_unauthorized"
+  case unknown
+
+  init(from decoder: Decoder) throws {
+    let value = try decoder.singleValueContainer().decode(String.self)
+    self = PermissionBehavior(rawValue: value) ?? .unknown
+  }
+}
+struct PermissionsDto: Codable, Hashable {
+  // Permission items required to access this object.
+  var permission_item_ids: [String]?
+
+  // Content permissions, trickles down to children.
+  var behavior: PermissionBehavior?
+  var alternate_page_id: String?
+  var secondary_market_purchase_option: String?
+
+  // Only applies to Pages
+  var page_permissions: [String]?
+  var page_permissions_behavior: PermissionBehavior?
+  var page_permissions_alternate_page_id: String?
+  var page_permissions_secondary_market_purchase_option: String?
+
+  // Only applies to Properties
+  var property_permissions: [String]?
+  var property_permissions_behavior: PermissionBehavior?
+  var property_permissions_alternate_page_id: String?
+  var property_permissions_secondary_market_purchase_option: String?
+
+  // Search results permission behavior
+  var search_permissions_behavior: PermissionBehavior?
+  var search_permissions_alternate_page_id: String?
+  var search_permissions_secondary_market_purchase_option: String?
+}
+
 struct AssociatedMarketplaces: Codable {
   var marketplace_id: String
   var marketplace_slug: String
@@ -67,7 +107,7 @@ struct MediaPropertyPage: Codable {
   var id: String? = UUID().uuidString
   var label: String?
   var layout: JSON?
-  var permissions: JSON?
+  var permissions: PermissionsDto?
   var slug: String?
   var sections: [String]?
 }
@@ -90,7 +130,7 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
   var authorized: Bool?
   var display: JSON?
   var label: String?
-  var permissions: JSON?
+  var permissions: PermissionsDto?
   var type: String?
   var hero_items: JSON?
   var sections: [String]?
@@ -127,7 +167,7 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
     description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
     display = try container.decodeIfPresent(JSON.self, forKey: .display) ?? nil
     label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
-    permissions = try container.decodeIfPresent(JSON.self, forKey: .permissions) ?? nil
+    permissions = try container.decodeIfPresent(PermissionsDto.self, forKey: .permissions) ?? nil
     type = try container.decodeIfPresent(String.self, forKey: .type) ?? ""
     hero_items = try container.decodeIfPresent(JSON.self, forKey: .hero_items) ?? nil
     sections = try container.decodeIfPresent([String].self, forKey: .sections) ?? nil
@@ -150,7 +190,7 @@ struct MediaPropertySectionItem: Codable, Identifiable, Hashable {
   var use_media_settings: Bool? = false
   var subproperty_id: String?
   var subproperty_page_id: String?
-  var permissions: JSON?
+  var permissions: PermissionsDto?
   var page_id: String?
   var url: String?
   var resolvedPermission: ResolvedPermission? = nil
@@ -392,4 +432,9 @@ struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
   func hash(into hasher: inout Hasher) {
     hasher.combine(id)
   }
+}
+
+struct TenantDto: Codable {
+  var tenant_id: String
+  var tenant_iten: String?
 }

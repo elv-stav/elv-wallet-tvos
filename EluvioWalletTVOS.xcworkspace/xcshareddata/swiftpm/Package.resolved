@@ -1,5 +1,5 @@
 {
-  "originHash" : "de67c00213258253589e1bd52a54f3dc1298e6cd8e4b3b2024cac7313db8e128",
+  "originHash" : "84a6a3711f73f67441ac4be2debd242dfe24e42d8e8341429f15e1cfd278934d",
   "pins" : [
     {
       "identity" : "alamofire",
@@ -35,24 +35,6 @@
       "state" : {
         "revision" : "0ed110f7555c34ff468e72e1686e59721f2b0da6",
         "version" : "5.3.0"
-      }
-    },
-    {
-      "identity" : "contextcodable.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/tesseract-one/ContextCodable.swift.git",
-      "state" : {
-        "revision" : "e12448acef4c7be091d3a5f2784ebfa52140aef6",
-        "version" : "0.1.1"
-      }
-    },
-    {
-      "identity" : "jsonrpc.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/tesseract-one/JsonRPC.swift.git",
-      "state" : {
-        "revision" : "d9df3ff3afaefa82cc7d8ca813a1795755197079",
-        "version" : "0.2.3"
       }
     },
     {
@@ -197,15 +179,6 @@
       "state" : {
         "revision" : "b3dcd7dbd0d488e1a7077cb33b00f2083e382f07",
         "version" : "5.0.1"
-      }
-    },
-    {
-      "identity" : "tuples.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/tesseract-one/Tuples.swift.git",
-      "state" : {
-        "revision" : "4d2cf7c64443cdf4df833d0bedd767bf9dbc49d9",
-        "version" : "0.1.3"
       }
     },
     {
