@@ -128,7 +128,6 @@ struct SectionGridView: View {
             scaleFactor: scale
           )
           .padding(.bottom, 40)
-          .environmentObject(self.eluvio)
         }
       }
     }

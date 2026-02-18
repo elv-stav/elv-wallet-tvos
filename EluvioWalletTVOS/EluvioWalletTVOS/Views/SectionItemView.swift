@@ -60,7 +60,6 @@ struct MediaItemGridView: View {
             SectionMediaItemView(
               item: item, sectionItem: sectionItem, propertyId: propertyId, forceDisplay: display
             )
-            .environmentObject(self.eluvio)
           }
           Spacer()
         }
@@ -76,7 +75,6 @@ struct MediaItemGridView: View {
                   item: item, sectionItem: sectionItem, propertyId: propertyId,
                   forceDisplay: display
                 )
-                .environmentObject(self.eluvio)
               }
               .gridColumnAlignment(.leading)
             }

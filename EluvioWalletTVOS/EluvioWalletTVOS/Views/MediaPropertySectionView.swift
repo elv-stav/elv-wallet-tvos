@@ -326,7 +326,6 @@ struct MediaPropertyRegularSectionView: View {
                     viewItem: item
                   )
                   .focused($currentFocusItem, equals: item)
-                  .environmentObject(self.eluvio)
                 }
               }
               .padding([.top, .bottom], 20)
@@ -346,7 +345,6 @@ struct MediaPropertyRegularSectionView: View {
                       viewItem: item
                     )
                     .padding(.top, 0)
-                    .environmentObject(self.eluvio)
                     .focused($currentFocusItem, equals: item)
                   }
                 }

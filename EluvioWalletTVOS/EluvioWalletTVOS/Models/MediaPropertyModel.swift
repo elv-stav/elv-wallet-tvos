@@ -63,11 +63,12 @@ enum PermissionBehavior: String, Codable, Hashable {
   case showPurchase = "show_purchase"
   case showIfUnauthorized = "show_alternate_page"
   case showAlternativePage = "show_if_unauthorized"
-  case unknown
+  // Server didn't return a response we recognized (usually "")
+  case undefined
 
   init(from decoder: Decoder) throws {
     let value = try decoder.singleValueContainer().decode(String.self)
-    self = PermissionBehavior(rawValue: value) ?? .unknown
+    self = PermissionBehavior(rawValue: value) ?? .undefined
   }
 }
 struct PermissionsDto: Codable, Hashable {

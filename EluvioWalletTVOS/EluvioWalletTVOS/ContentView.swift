@@ -259,9 +259,7 @@ struct ContentView: View {
       Group {
         if eluvio.accountManager.isLoggedOut {
           DiscoverView()
-            .environmentObject(self.eluvio)
             .preferredColorScheme(colorScheme)
-            .background(Color.mainBackground)
         } else {
           //Don't use NavigationView, pops back to root on ObservableObject update
 
@@ -272,26 +270,24 @@ struct ContentView: View {
                 .accessibilityIdentifier("loading_indicator")
             } else {
               MainView()
-                .environmentObject(self.eluvio)
                 .edgesIgnoringSafeArea(.all)
                 .preferredColorScheme(colorScheme)
-                .background(Color.mainBackground)
                 .navigationBarHidden(true)
                 .accessibilityIdentifier("main_view")
             }
           }
         }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Color.mainBackground)
       .navigationDestination(for: NavDestination.self) { destination in
         switch destination {
         case .property(let params):
           MediaPropertyDetailView(propertyId: params.property.id, pageId: params.pageId)
         case .html(let params):
           QRView(url: params.url, backgroundImage: params.backgroundImage, title: params.title)
-            .environmentObject(self.eluvio)
         case .purchaseQRView(let params):
           PurchaseView(backgroundImage: params.backgroundImage, propertyId: params.propertyId)
-            .environmentObject(self.eluvio)
         case .video:
           if let params = eluvio.pathState.videoParams {
             if let playerItem = params.playerItem {
@@ -302,7 +298,6 @@ struct ContentView: View {
                 title: params.title,
                 finished: $playerFinished
               )
-              .environmentObject(self.eluvio)
             }
           }
         case .videoError:
@@ -329,12 +324,10 @@ struct ContentView: View {
               SectionItemListView(
                 propertyId: params.propertyId ?? "", item: params.sectionItem, list: params.list
               )
-              .environmentObject(self.eluvio)
               .edgesIgnoringSafeArea(([.leading, .trailing]))
             } else if let item = eluvio.pathState.sectionItem {
               if !eluvio.pathState.propertyId.isEmpty {
                 SectionItemListView(propertyId: eluvio.pathState.propertyId, item: item)
-                  .environmentObject(self.eluvio)
                   .edgesIgnoringSafeArea([.leading, .trailing])
               }
             }
@@ -343,7 +336,6 @@ struct ContentView: View {
           .edgesIgnoringSafeArea([.leading, .trailing])
         case .gallery:
           GalleryView(gallery: eluvio.pathState.gallery)
-            .environmentObject(self.eluvio)
         case .search:
           if let params = eluvio.pathState.searchParams {
             SearchView(
@@ -351,7 +343,6 @@ struct ContentView: View {
               propertyId: params.propertyId,
               primaryFilters: params.primaryFilters
             )
-            .environmentObject(self.eluvio)
           }
         case .sectionViewAll:
           if let section = eluvio.pathState.section {
@@ -360,7 +351,6 @@ struct ContentView: View {
                 propertyId: eluvio.pathState.propertyId, pageId: eluvio.pathState.pageId,
                 section: section, margin: 80, showBackground: false, topPadding: 40
               )
-              .environmentObject(self.eluvio)
             }
             .scrollClipDisabled()
             .edgesIgnoringSafeArea(.all)
@@ -368,7 +358,6 @@ struct ContentView: View {
         case .nft:
           if let nft = eluvio.pathState.nft {
             ItemDetailView(item: nft)
-              .environmentObject(self.eluvio)
           }
         case .errorView(let msg):
           Text(msg)

@@ -21,17 +21,16 @@ class AccountStore {
 
   private init() {
     let configStore = FabricConfigStore.shared
-    self.staticToken = createStaticToken(configStore.config)
+      self.staticToken = createStaticToken(qspace: configStore.config.qspace.id)
     withObservationTracking {
-      self.staticToken = createStaticToken(configStore.config)
+        self.staticToken = createStaticToken(qspace: configStore.config.qspace.id)
     }
   }
 }
 
-private func createStaticToken(_ config: FabricConfiguration) -> String {
+private func createStaticToken(qspace: String) -> String {
   do {
-    let qspaceId = config.qspace.id
-    let dict: [String: Any] = ["qspace_id": qspaceId]
+    let dict: [String: Any] = ["qspace_id": qspace]
     let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
     let jsonString = String(data: jsonData, encoding: String.Encoding.utf8)!
     return jsonString.base64()

@@ -246,7 +246,6 @@ struct MediaPropertiesView: View {
         HStack(alignment: .center, spacing: 20) {
           ForEach(groups, id: \.self) { property in
             MediaPropertyView(property: property, selected: $selected)
-              .environmentObject(self.eluvio)
               .fixedSize()
           }
 
