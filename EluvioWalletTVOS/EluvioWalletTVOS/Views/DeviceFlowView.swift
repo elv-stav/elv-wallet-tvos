@@ -42,29 +42,13 @@ struct DeviceFlowView: View {
   let property: MediaProperty
 
   var logo: String {
-    if let logo = eluvio.pathState.property?.login?["styling"]["logo_tv"] {
-      do {
-        return try eluvio.fabric.getUrlFromLink(link: logo)
-      } catch {}
-    }
-
-    return ""
+    return property.login?.styling?.logo_tv?.url ?? ""
   }
 
   var backgroundImage: String {
-    if let image = eluvio.pathState.property?.login?["styling"]["background_image_tv"] {
-      do {
-        return try eluvio.fabric.getUrlFromLink(link: image)
-      } catch {}
-    }
-
-    if let image = eluvio.pathState.property?.login?["styling"]["background_image_desktop"] {
-      do {
-        return try eluvio.fabric.getUrlFromLink(link: image)
-      } catch {}
-    }
-
-    return ""
+    return property.login?.styling?.background_image_tv?.url
+      ?? property.login?.styling?.background_image_desktop?.url
+      ?? ""
   }
 
   init(property: MediaProperty) {
@@ -171,16 +155,15 @@ struct DeviceFlowView: View {
   }
 
   func regenerateCode() {
-    debugPrint("DeviceFlowView Auth0 regenerate Code ", property.login?["settings"])
+    debugPrint("DeviceFlowView Auth0 regenerate Code ", property.login?.settings)
     var clientId = ClientId
     var domain = Domain
-    let useAuth0 = property.login?["settings"]["use_auth0"].boolValue ?? false
-    let disableThirdParty =
-      property.login?["settings"]["disable_third_party_login"].boolValue ?? false
+    let useAuth0 = property.login?.settings?.use_auth0 == true
+    let disableThirdParty = property.login?.settings?.disable_third_party_login == true
 
     if useAuth0, disableThirdParty == false {
-      clientId = property.login?["settings"]["auth0_native_client_id"].stringValue ?? ClientId
-      domain = property.login?["settings"]["auth0_domain"].stringValue ?? Domain
+      clientId = property.login?.settings?.auth0_native_client_id ?? ClientId
+      domain = property.login?.settings?.auth0_domain ?? Domain
       useThirdParty = true
     }
 
@@ -358,7 +341,7 @@ struct DeviceFlowView: View {
         } else {
           print("didn't get response yet!")
         }
-      case let .failure(error):
+      case .failure(let error):
         print("Request error: \(error.localizedDescription)")
       }
     }

@@ -31,25 +31,13 @@ struct OryDeviceFlowView: View {
   var property: MediaProperty
 
   var logo: String {
-    if let logo = property.login?["styling"]["logo_tv"] {
-      do {
-        return try eluvio.fabric.getUrlFromLink(link: logo)
-      } catch {}
-    }
-
-    return ""
+    return property.login?.styling?.logo_tv?.url ?? ""
   }
 
   var backgroundImage: String {
-    if let image = property.login?["styling"]["background_image_tv"]
-      ?? property.login?["styling"]["background_image_desktop"]
-    {
-      do {
-        return try eluvio.fabric.getUrlFromLink(link: image)
-      } catch {}
-    }
-
-    return ""
+    return property.login?.styling?.background_image_tv?.url
+      ?? property.login?.styling?.background_image_desktop?.url
+      ?? ""
   }
 
   var body: some View {
@@ -237,15 +225,13 @@ struct OryDeviceFlowView: View {
         account.refreshToken = refreshToken
 
         if let login = property.login {
-          var useAuth0 = login["settings"]["use_auth0"].boolValue
-          var disableThirdParty = login["settings"]["disable_third_party_login"].boolValue
-          var domain = ""
+          var useAuth0 = login.settings?.use_auth0 == true
+          var disableThirdParty = login.settings?.disable_third_party_login == true
 
           if useAuth0 {
             account.type = .Auth0
-            if disableThirdParty == false {
-              domain = login["settings"]["auth0_domain"].stringValue ?? ""
-              account.domain = domain
+            if !disableThirdParty {
+              account.domain = login.settings?.auth0_domain ?? ""
               account.type = .SSO
             }
           }

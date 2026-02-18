@@ -24,10 +24,6 @@ func CreateMarketplaceViewModel(meta: AssetMetadataModel, id: String? = "", fabr
 {
   let startTime = DispatchTime.now()
 
-  let imageUrl = try fabric.getUrlFromLink(link: meta.info?.branding?.tv?.image)
-  let logoUrl = try fabric.getUrlFromLink(link: meta.info?.branding?.tv?.logo)
-  let headerUrl = try fabric.getUrlFromLink(link: meta.info?.branding?.tv?.header_image)
-
   let endTime = DispatchTime.now()
 
   let elapsedTime = endTime.uptimeNanoseconds - startTime.uptimeNanoseconds
@@ -38,9 +34,9 @@ func CreateMarketplaceViewModel(meta: AssetMetadataModel, id: String? = "", fabr
     id: id ?? "",
     title: meta.title ?? "",
     tenantId: meta.info?.tenant_id ?? "",
-    image: imageUrl,
-    logo: logoUrl,
-    header: headerUrl,
+    image: meta.info?.branding?.tv?.image?.url ?? "",
+    logo: meta.info?.branding?.tv?.logo?.url ?? "",
+    header: meta.info?.branding?.tv?.header_image?.url ?? "",
     items: meta.info?.items ?? []
   )
 }
@@ -65,7 +61,7 @@ struct AMInfoBrandingModel: Codable {
 }
 
 struct AMInfoBrandingTVModel: Codable {
-  var header_image: JSON?
-  var image: JSON?
-  var logo: JSON?
+  var header_image: ImageLink?
+  var image: ImageLink?
+  var logo: ImageLink?
 }

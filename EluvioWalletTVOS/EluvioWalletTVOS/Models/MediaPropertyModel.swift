@@ -21,13 +21,14 @@ struct ResponsePaging: Codable {
 
 class MediaProperty: Codable, Identifiable, Hashable {
   var associated_marketplaces: [AssociatedMarketplaces]?
-  var header_logo: JSON?
+  var tv_header_logo: ImageLink?
+  var header_logo: ImageLink?
   var id: String = ""
   var image: ImageLink?
   var image_tv: ImageLink?
   var start_screen_logo: ImageLink?
   var start_screen_background: ImageLink?
-  var login: JSON?
+  var login: LoginInfo?
   var name: String?
   var title: String?
   var page_title: String?
@@ -42,7 +43,7 @@ class MediaProperty: Codable, Identifiable, Hashable {
   var require_login: Bool?
   var slug: String?
   var sections: [String: MediaPropertySection]?
-  var purchase_settings: JSON?
+  var purchase_settings: PurchaseSettings?
   var subproperties: [String]?
   var tenant: TenantDto?
   var property_selection: JSON?
@@ -55,6 +56,10 @@ class MediaProperty: Codable, Identifiable, Hashable {
   func hash(into hasher: inout Hasher) {
     hasher.combine(id)
   }
+}
+
+struct PurchaseSettings: Codable {
+  var background_tv: ImageLink?
 }
 
 enum PermissionBehavior: String, Codable, Hashable {
@@ -138,19 +143,19 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
   var resolvedPermission: ResolvedPermission? = nil
 
   var displayLimit: Int {
-      display?.display_limit ?? 0
+    display?.display_limit ?? 0
   }
 
   var displayTitle: String {
-      display?.title ?? ""
+    display?.title ?? ""
   }
 
   var displaySubtitle: String {
-      display?.subtitle ?? ""
+    display?.subtitle ?? ""
   }
 
   var displayJustification: String {
-      display?.justification ?? ""
+    display?.justification ?? ""
   }
 
   static func == (lhs: MediaPropertySection, rhs: MediaPropertySection) -> Bool {
@@ -177,15 +182,15 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
 
 struct MediaPropertySectionItem: Codable, Identifiable, Hashable {
   var id: String? = UUID().uuidString
-  var banner_image: JSON?
-  var banner_image_mobile: JSON?
+  var banner_image: ImageLink?
+  var banner_image_mobile: ImageLink?
   var media_id: String? = UUID().uuidString
   var media_type: String?
   var type: String?
   var media: MediaPropertySectionMediaItem?
   var description: String?
   var disabled: Bool? = false
-  var display: JSON?
+  var display: DisplaySettings?
   var label: String?
   var expand: Bool?
   var use_media_settings: Bool? = false
@@ -196,24 +201,8 @@ struct MediaPropertySectionItem: Codable, Identifiable, Hashable {
   var url: String?
   var resolvedPermission: ResolvedPermission? = nil
 
-  func getBannerUrl(fabric: Fabric) -> String {
-    let image = banner_image
-
-    if image == nil {
-      return ""
-    }
-
-    if let image = image {
-      if image.exists() && !image.isEmpty {
-        do {
-          return try fabric.getUrlFromLink(link: image)
-        } catch {
-          return ""
-        }
-      }
-    }
-
-    return ""
+  func getBannerUrl() -> String {
+    return banner_image?.url ?? ""
   }
 
   static func == (lhs: MediaPropertySectionItem, rhs: MediaPropertySectionItem) -> Bool {
@@ -253,9 +242,9 @@ struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
   var media_link: JSON?
   var media_type: String? = ""
   var poster_image: JSON?
-  var thumbnail_image_square: JSON?
-  var thumbnail_image_portrait: JSON?
-  var thumbnail_image_landscape: JSON?
+  var thumbnail_image_square: ImageLink?
+  var thumbnail_image_portrait: ImageLink?
+  var thumbnail_image_landscape: ImageLink?
   var title: String? = ""
   var subtitle: String? = ""
   var type: String? = ""
@@ -265,27 +254,15 @@ struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
 
   var resolvedPermission: ResolvedPermission? = nil
 
-  func thumbnail(eluvio: EluvioAPI) -> String {
-    do {
-      let thumbnailSquare = try eluvio.fabric.getUrlFromLink(link: thumbnail_image_square)
-      if !thumbnailSquare.isEmpty {
-        return thumbnailSquare + "&width=400"
-      }
-    } catch {}
-
-    do {
-      let thumbnailPortrait = try eluvio.fabric.getUrlFromLink(link: thumbnail_image_portrait)
-      if !thumbnailPortrait.isEmpty {
-        return thumbnailPortrait + "&width=400"
-      }
-    } catch {}
-
-    do {
-      let thumbnailLand = try eluvio.fabric.getUrlFromLink(link: thumbnail_image_landscape)
-      if !thumbnailLand.isEmpty {
-        return thumbnailLand + "&width=400"
-      }
-    } catch {}
+  func thumbnail() -> String {
+    let url =
+      thumbnail_image_square?.url
+      ?? thumbnail_image_portrait?.url
+      ?? thumbnail_image_landscape?.url
+      ?? ""
+    if !url.isEmpty {
+      return url + "&width=400"
+    }
 
     return ""
   }
@@ -438,4 +415,31 @@ struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
 struct TenantDto: Codable {
   var tenant_id: String
   var tenant_iten: String?
+}
+
+struct LoginInfo: Codable {
+  var settings: LoginSettings?
+  var styling: LoginStyling?
+}
+
+struct LoginSettings: Codable {
+  var use_auth0: Bool?
+  var disable_login: Bool?
+  var auth0_domain: String?
+
+  var disable_third_party_login: Bool?
+
+  // Deprecated. This field should no longer be considered
+  var provider: String?
+
+  // Deprecated
+  var auth0_native_client_id: String?
+}
+
+struct LoginStyling: Codable {
+  var background_image_tv: ImageLink?
+  var background_image_desktop: ImageLink?
+
+  var logo_tv: ImageLink?
+  var logo: ImageLink?
 }

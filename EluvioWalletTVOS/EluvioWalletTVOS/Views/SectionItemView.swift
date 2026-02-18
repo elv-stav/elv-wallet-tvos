@@ -224,28 +224,10 @@ struct SectionMediaItemView: View {
   }
 
   var thumbnailFull: String {
-    do {
-      let thumbnailSquare = try eluvio.fabric.getUrlFromLink(link: item.thumbnail_image_square)
-      if !thumbnailSquare.isEmpty {
-        return thumbnailSquare
-      }
-    } catch {}
-
-    do {
-      let thumbnailPortrait = try eluvio.fabric.getUrlFromLink(link: item.thumbnail_image_portrait)
-      if !thumbnailPortrait.isEmpty {
-        return thumbnailPortrait
-      }
-    } catch {}
-
-    do {
-      let thumbnailLand = try eluvio.fabric.getUrlFromLink(link: item.thumbnail_image_landscape)
-      if !thumbnailLand.isEmpty {
-        return thumbnailLand
-      }
-    } catch {}
-
-    return ""
+    return item.thumbnail_image_square?.url
+      ?? item.thumbnail_image_portrait?.url
+      ?? item.thumbnail_image_landscape?.url
+      ?? ""
   }
 
   @FocusState var isFocused
@@ -977,56 +959,32 @@ struct SectionItemPurchaseView: View {
   var scaleFactor = 0.88
 
   var title: String {
-    if let _title = sectionItem.display?["title"] {
-      if _title.exists() {
-        return _title.stringValue
-      }
-    }
-    return ""
+    return sectionItem.display?.title ?? ""
   }
 
   var description: String {
-    if let _text = sectionItem.display?["description"] {
-      if _text.exists() {
-        return _text.stringValue
-      }
-    }
-    return ""
+    return sectionItem.display?.description ?? ""
   }
 
   var subtitle: String {
-    if let _text = sectionItem.display?["subtitle"] {
-      if _text.exists() {
-        return _text.stringValue
-      }
-    }
-    return ""
-  }
-
-  var header: String {
-    if let _text = sectionItem.display?["headers"].arrayValue {
-      if !_text.isEmpty {
-        return _text[0].stringValue
-      }
-    }
-    return ""
+    return sectionItem.display?.subtitle ?? ""
   }
 
   var display: MediaDisplay {
-    if let image = sectionItem.display?["thumbnail_image_square"] {
-      if image.exists() && !image.isEmpty {
+    if let image = sectionItem.display?.thumbnail_image_square?.url {
+      if !image.isEmpty {
         return .square
       }
     }
 
-    if let image = sectionItem.display?["thumbnail_image_portrait"] {
-      if image.exists() && !image.isEmpty {
+    if let image = sectionItem.display?.thumbnail_image_portrait?.url {
+      if !image.isEmpty {
         return .feature
       }
     }
 
-    if let image = sectionItem.display?["thumbnail_image_landscape"] {
-      if image.exists() && !image.isEmpty {
+    if let image = sectionItem.display?.thumbnail_image_landscape?.url {
+      if !image.isEmpty {
         return .video
       }
     }
@@ -1035,34 +993,10 @@ struct SectionItemPurchaseView: View {
   }
 
   var thumbnail: String {
-    if let image = sectionItem.display?["thumbnail_image_square"] {
-      do {
-        let thumbnailSquare = try eluvio.fabric.getUrlFromLink(link: image)
-        if !thumbnailSquare.isEmpty {
-          return thumbnailSquare
-        }
-      } catch {}
-    }
-
-    if let image = sectionItem.display?["thumbnail_image_portrait"] {
-      do {
-        let thumbnailPortrait = try eluvio.fabric.getUrlFromLink(link: image)
-        if !thumbnailPortrait.isEmpty {
-          return thumbnailPortrait
-        }
-      } catch {}
-    }
-
-    if let image = sectionItem.display?["thumbnail_image_landscape"] {
-      do {
-        let thumbnailLand = try eluvio.fabric.getUrlFromLink(link: image)
-        if !thumbnailLand.isEmpty {
-          return thumbnailLand
-        }
-      } catch {}
-    }
-
-    return ""
+    return sectionItem.display?.thumbnail_image_square?.url
+      ?? sectionItem.display?.thumbnail_image_portrait?.url
+      ?? sectionItem.display?.thumbnail_image_landscape?.url
+      ?? ""
   }
 
   var body: some View {

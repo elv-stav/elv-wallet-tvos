@@ -26,10 +26,7 @@ enum MockData {
     // Apply disable_login setting if needed
     if disableLogin {
       for property in response.contents {
-        if var loginSettings = property.login?["settings"].dictionaryObject {
-          loginSettings["disable_login"] = true
-          property.login?["settings"] = JSON(loginSettings)
-        }
+          property.login?.settings?.disable_login = true
       }
     }
 

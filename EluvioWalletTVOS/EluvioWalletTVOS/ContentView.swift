@@ -158,7 +158,7 @@ struct ContentView: View {
               debugPrint("Item link: ", link)
               let item = try await MakePlayerItemFromLink(
                 fabric: eluvio.fabric, link: link, title: item.title ?? "",
-                description: item.description ?? "", imageThumb: item.thumbnail(eluvio: eluvio))
+                description: item.description ?? "", imageThumb: item.thumbnail())
               await MainActor.run {
                 self.playerItem = item
                 self.showPlayer = true

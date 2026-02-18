@@ -318,11 +318,7 @@ struct SearchView: View {
             }
           }
 
-          do {
-            logoUrl = try eluvio.fabric.getUrlFromLink(link: property?.header_logo)
-          } catch {
-            print("Could not get logo from property \(propertyId)", error)
-          }
+          logoUrl = property?.tv_header_logo?.url ?? property?.header_logo?.url ?? ""
 
           debugPrint("Got logo URL \(logoUrl)")
 

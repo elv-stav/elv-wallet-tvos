@@ -37,10 +37,10 @@ struct GalleryItemView: View {
         self.imageUrl = "https://picsum.photos/600/800"
         self.currentImageUrl = "https://picsum.photos/1000/1000"
       } else {
-        do {
-          self.imageUrl = try eluvio.fabric.getUrlFromLink(link: media?.thumbnail)
-          print("Gallery Image URL: ", self.imageUrl)
-        } catch {
+        if let url = media?.thumbnail?.url {
+          print("Gallery Image URL: ", url)
+          self.imageUrl = url
+        } else {
           print("Error getting image URL from link ", media?.thumbnail as Any)
         }
       }

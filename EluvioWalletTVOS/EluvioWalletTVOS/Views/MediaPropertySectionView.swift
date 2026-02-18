@@ -445,7 +445,7 @@ struct MediaPropertySectionBannerView: View {
     VStack {
       ForEach(items, id: \.self) { item in
         MediaPropertyBanner(
-          image: item.getBannerUrl(fabric: eluvio.fabric),
+          image: item.getBannerUrl(),
           margin: margin,
           isFullBleed: isFullBleed,
           isFocusable: isFocusable,

@@ -194,20 +194,9 @@ class RedeemableViewModel: Identifiable, Equatable, ObservableObject {
 
     let redeemAnimationLink = redeemable.redeem_animation?["sources"]["default"]
 
-    var imageUrl = ""
-    if let image = redeemable.image {
-      do {
-        imageUrl = try fabric.getUrlFromLink(link: image)
-      } catch {}
-    }
+    let imageUrl = redeemable.image?.url ?? ""
 
-    var posterUrl = ""
-
-    if let image = redeemable.poster_image {
-      do {
-        posterUrl = try fabric.getUrlFromLink(link: image)
-      } catch {}
-    }
+    let posterUrl = redeemable.poster_image?.url ?? ""
 
     // TODO: Find status
     var isRedeemed = false
@@ -281,8 +270,8 @@ struct Redeemable: FeatureProtocol {
   var redeem_animation: JSON?
   var available_at: String?
   var offer_id: String?
-  var image: JSON?
-  var poster_image: JSON?
+  var image: ImageLink?
+  var poster_image: ImageLink?
   var visibility: RedeemVisibility?
   var tags: [TagMeta]? = []
 

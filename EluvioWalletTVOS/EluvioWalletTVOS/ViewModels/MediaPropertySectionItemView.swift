@@ -13,7 +13,7 @@ enum ImageAspectRatio: String, Codable { case square, portrait, landscape }
 struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
   var id: String
   var media_id: String
-  var display: JSON
+  var display: DisplaySettings
   var catalog_title: String = ""
   var description: String = ""
   var description_rich_text: String = ""
@@ -94,9 +94,6 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
   {
     var mediaFile: JSON?
     var posterImageLink: JSON?
-    var thumbnailSquareLink: JSON?
-    var thumbnailPortraitLink: JSON?
-    var thumbnailLandLink: JSON?
 
     var title = ""
     var subtitle = ""
@@ -111,9 +108,6 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
 
     mediaFile = media.media_file
     posterImageLink = media.poster_image
-    thumbnailSquareLink = media.thumbnail_image_square
-    thumbnailPortraitLink = media.thumbnail_image_portrait
-    thumbnailLandLink = media.thumbnail_image_landscape
 
     catalog_title = media.catalog_title ?? ""
     description = media.description ?? ""
@@ -136,20 +130,10 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
       posterImage = try fabric.getUrlFromLink(link: posterImageLink)
     } catch {}
 
-    var thumbnailSquare = ""
-    do {
-      thumbnailSquare = try fabric.getUrlFromLink(link: thumbnailSquareLink)
-    } catch {}
+    let thumbnailSquare = media.thumbnail_image_square?.url ?? ""
 
-    var thumbnailPortrait = ""
-    do {
-      thumbnailPortrait = try fabric.getUrlFromLink(link: thumbnailPortraitLink)
-    } catch {}
-
-    var thumbnailLand = ""
-    do {
-      thumbnailLand = try fabric.getUrlFromLink(link: thumbnailLandLink)
-    } catch {}
+    let thumbnailPortrait = media.thumbnail_image_portrait?.url ?? ""
+    let thumbnailLand = media.thumbnail_image_landscape?.url ?? ""
 
     var thumbnail = ""
     var thumb_aspect_ratio = ImageAspectRatio.square
@@ -171,7 +155,7 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
     return MediaPropertySectionMediaItemViewModel(
       id: media.id ?? "",
       media_id: media.id ?? "",
-      display: JSON(),
+      display: DisplaySettings(),
       catalog_title: catalog_title,
       description: description,
       description_rich_text: description_rich_text,
@@ -204,9 +188,7 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
     // debugPrint("MediaPropertySectionMediaItemViewModel:create()", item.media?.title)
     var mediaFile: JSON?
     var posterImageLink: JSON?
-    var thumbnailSquareLink: JSON?
-    var thumbnailPortraitLink: JSON?
-    var thumbnailLandLink: JSON?
+
     var thumb_aspect_ratio = ImageAspectRatio.square
     var title = ""
     var subtitle = ""
@@ -235,34 +217,28 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
 
       // if let mediaSettings = item.use_media_settings {
       //    if mediaSettings {
-      thumbnailSquareLink = media.thumbnail_image_square
-      thumbnailPortraitLink = media.thumbnail_image_portrait
-      thumbnailLandLink = media.thumbnail_image_landscape
       title = media.title ?? ""
       subtitle = media.subtitle ?? ""
       //    }
       // }
     }
 
+    var thumbnailSquareLink: ImageLink? =
+      item.display?.thumbnail_image_square ?? item.media?.thumbnail_image_square
+    var thumbnailPortraitLink: ImageLink? =
+      item.display?.thumbnail_image_portrait ?? item.media?.thumbnail_image_portrait
+    var thumbnailLandLink: ImageLink? =
+      item.display?.thumbnail_image_landscape ?? item.media?.thumbnail_image_landscape
+
     if let display = item.display {
-      if display["thumbnail_image_square"].exists() {
-        thumbnailSquareLink = display["thumbnail_image_square"]
+      if display.title?.isEmpty == false {
+        title = display.title ?? ""
       }
-      if display["thumbnail_image_portrait"].exists() {
-        thumbnailPortraitLink = display["thumbnail_image_portrait"]
-      }
-
-      if display["thumbnail_image_landscape"].exists() {
-        thumbnailLandLink = display["thumbnail_image_landscape"]
-      }
-      if !display["title"].stringValue.isEmpty {
-        title = display["title"].stringValue
-      }
-      if !display["subtitle"].stringValue.isEmpty {
-        subtitle = display["subtitle"].stringValue
+      if display.subtitle?.isEmpty == false {
+        subtitle = display.subtitle ?? ""
       }
 
-      let aspectRatio = display["aspect_ratio"].stringValue.lowercased()
+      let aspectRatio = display.aspect_ratio?.lowercased()
       if aspectRatio == "landscape" {
         thumb_aspect_ratio = .landscape
       } else if aspectRatio == "portrait" {
@@ -282,31 +258,16 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
       posterImage = try fabric.getUrlFromLink(link: posterImageLink)
     } catch {}
 
-    var thumbnailSquare = ""
-    do {
-      thumbnailSquare = try fabric.getUrlFromLink(link: thumbnailSquareLink)
-    } catch {}
-
-    var thumbnailPortrait = ""
-    do {
-      thumbnailPortrait = try fabric.getUrlFromLink(link: thumbnailPortraitLink)
-    } catch {}
-
-    var thumbnailLand = ""
-    do {
-      thumbnailLand = try fabric.getUrlFromLink(link: thumbnailLandLink)
-    } catch {}
-
     var thumbnail = ""
 
-    if !thumbnailSquare.isEmpty {
-      thumbnail = thumbnailSquare
+    if let link = thumbnailSquareLink {
+      thumbnail = link.url ?? ""
       thumb_aspect_ratio = .square
-    } else if !thumbnailLand.isEmpty {
-      thumbnail = thumbnailLand
+    } else if let link = thumbnailLandLink {
+      thumbnail = link.url ?? ""
       thumb_aspect_ratio = .landscape
-    } else if !thumbnailPortrait.isEmpty {
-      thumbnail = thumbnailPortrait
+    } else if let link = thumbnailPortraitLink {
+      thumbnail = link.url ?? ""
       thumb_aspect_ratio = .portrait
     }
 
@@ -318,7 +279,7 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
     return MediaPropertySectionMediaItemViewModel(
       id: item.id ?? "",
       media_id: item.media_id ?? "",
-      display: item.display ?? JSON(),
+      display: item.display ?? DisplaySettings(),
       catalog_title: catalog_title,
       description: description,
       description_rich_text: description_rich_text,
@@ -334,9 +295,9 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
       title: title,
       subtitle: subtitle,
       type: item.type ?? "",
-      thumbnail_image_square: thumbnailSquare,
-      thumbnail_image_portrait: thumbnailPortrait,
-      thumbnail_image_landscape: thumbnailLand,
+      thumbnail_image_square: thumbnailSquareLink?.url ?? "",
+      thumbnail_image_portrait: thumbnailPortraitLink?.url ?? "",
+      thumbnail_image_landscape: thumbnailLandLink?.url ?? "",
       thumbnailFull: thumbnail,
       thumb_aspect_ratio: thumb_aspect_ratio,
       headerString: headerString,

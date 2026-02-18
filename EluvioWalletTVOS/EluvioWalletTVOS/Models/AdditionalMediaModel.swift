@@ -79,32 +79,9 @@ struct MediaItemViewModel: Identifiable {
       animationItem = try await MakePlayerItemFromLink(fabric: fabric, link: animationLink)
     }
 
-    var posterImage = ""
-    if media.poster_image != nil {
-      do {
-        posterImage = try fabric.getUrlFromLink(link: media.poster_image)
-      } catch {
-        print("Error creating MediaItemViewModel posterImage", error)
-      }
-    }
-
-    var backgroundImage = ""
-    if media.background_image_tv != nil {
-      do {
-        backgroundImage = try fabric.getUrlFromLink(link: media.background_image_tv)
-      } catch {
-        print("Error creating MediaItemViewModel backgroundImage", error)
-      }
-    }
-
-    var backgroundLogo = ""
-    if media.background_image_logo_tv != nil {
-      do {
-        backgroundLogo = try fabric.getUrlFromLink(link: media.background_image_logo_tv)
-      } catch {
-        print("Error creating MediaItemViewModel backgroundImage", error)
-      }
-    }
+    let posterImage = media.poster_image?.url ?? ""
+    let backgroundImage = media.background_image_tv?.url ?? ""
+    let backgroundLogo = media.background_image_logo_tv?.url ?? ""
 
     let optionsLink = media.media_link?["sources"]["default"]
 
@@ -317,11 +294,11 @@ struct MediaItem: FeatureProtocol, Equatable, Hashable {
   var mediaId: String? = UUID().uuidString
 
   var image: String? = ""
-  var background_image_tv: JSON?
+  var background_image_tv: ImageLink?
   var background_image_tv_url: String? = ""
-  var background_image_logo_tv: JSON?
+  var background_image_logo_tv: ImageLink?
 
-  var poster_image: JSON?
+  var poster_image: ImageLink?
   var poster_image_url: String? = ""
   var animation: JSON?
 
@@ -394,12 +371,13 @@ struct MediaItem: FeatureProtocol, Equatable, Hashable {
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     image = try container.decodeIfPresent(String.self, forKey: .image) ?? ""
-    background_image_tv = try container.decodeIfPresent(JSON.self, forKey: .background_image_tv)
+    background_image_tv = try container.decodeIfPresent(
+      ImageLink.self, forKey: .background_image_tv)
     background_image_tv_url =
       try container.decodeIfPresent(String.self, forKey: .background_image_tv_url) ?? ""
     background_image_logo_tv = try container.decodeIfPresent(
-      JSON.self, forKey: .background_image_logo_tv)
-    poster_image = try container.decodeIfPresent(JSON.self, forKey: .poster_image)
+      ImageLink.self, forKey: .background_image_logo_tv)
+    poster_image = try container.decodeIfPresent(ImageLink.self, forKey: .poster_image)
     animation = try container.decodeIfPresent(JSON.self, forKey: .animation)
     poster_image_url = try container.decodeIfPresent(String.self, forKey: .poster_image_url) ?? ""
     name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
@@ -465,7 +443,7 @@ struct MediaCollection: FeatureProtocol, Equatable, Hashable {
 
 struct GalleryItem: Identifiable, Codable, Equatable, Hashable {
   var id: String? = UUID().uuidString
-  var thumbnail: JSON?
+  var thumbnail: ImageLink?
   var video: JSON?
   var name: String = ""
   var image_aspect_ratio: String?
@@ -486,7 +464,7 @@ struct GalleryItem: Identifiable, Codable, Equatable, Hashable {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
     video = try container.decodeIfPresent(JSON.self, forKey: .video) ?? nil
-    thumbnail = try container.decodeIfPresent(JSON.self, forKey: .thumbnail) ?? nil
+    thumbnail = try container.decodeIfPresent(ImageLink.self, forKey: .thumbnail) ?? nil
     name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
     image_aspect_ratio =
       try container.decodeIfPresent(String.self, forKey: .image_aspect_ratio) ?? ""
@@ -502,14 +480,10 @@ struct GalleryItem: Identifiable, Codable, Equatable, Hashable {
   }
 
   static func create(propertyMedia: MediaPropertySectionMediaItem) -> GalleryItem {
-    var thumbLink: JSON? = nil
-    if propertyMedia.thumbnail_image_square != nil {
-      thumbLink = propertyMedia.thumbnail_image_square
-    } else if propertyMedia.thumbnail_image_portrait != nil {
-      thumbLink = propertyMedia.thumbnail_image_portrait
-    } else if propertyMedia.thumbnail_image_landscape != nil {
-      thumbLink = propertyMedia.thumbnail_image_landscape
-    }
+    var thumbLink: ImageLink? =
+      propertyMedia.thumbnail_image_square
+      ?? propertyMedia.thumbnail_image_portrait
+      ?? propertyMedia.thumbnail_image_landscape
 
     let videoLink = propertyMedia.media_link
 

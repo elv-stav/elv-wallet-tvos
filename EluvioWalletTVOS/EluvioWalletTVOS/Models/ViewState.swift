@@ -128,7 +128,7 @@ class ViewState: ObservableObject {
     if let login = property.login {
       // debugPrint("login: ", login)
 
-      let provider = login["settings"]["provider"].stringValue
+      let provider = login.settings?.provider ?? ""
       if !provider.isEmpty {
         if provider == "auth0" {
           debugPrint("Auth0 login.")

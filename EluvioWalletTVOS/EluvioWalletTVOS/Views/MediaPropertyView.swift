@@ -56,14 +56,14 @@ struct MediaPropertyView: View {
 
       var provider = "ory"
 
-      var useAuth0 = login["settings"]["use_auth0"].boolValue
-      var disableThirdParty = login["settings"]["disable_third_party_login"].boolValue
+      var useAuth0 = login.settings?.use_auth0 == true
+      var disableThirdParty = login.settings?.disable_third_party_login == true
       var domain = ""
 
       if useAuth0 {
         provider = "auth0"
-        if disableThirdParty == false {
-          domain = login["settings"]["auth0_domain"].stringValue ?? ""
+        if !disableThirdParty {
+          domain = login.settings?.auth0_domain ?? ""
           provider = "external"
         }
       }
@@ -119,11 +119,9 @@ struct MediaPropertyView: View {
 
         var skipLogin = false
 
-        if let disableLogin = property.login?["settings"]["disable_login"].boolValue {
-          if disableLogin {
-            skipLogin = true
-            debugPrint("disableLogin ", disableLogin)
-          }
+        if property.login?.settings?.disable_login == true {
+          skipLogin = true
+          debugPrint("disableLogin: true", )
         }
 
         if let currentAccount = eluvio.accountManager.currentAccount {

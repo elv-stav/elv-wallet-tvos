@@ -692,23 +692,12 @@ class Fabric: ObservableObject {
     
      return try CreateMarketplaceViewModel(meta: model, fabric: self)
       */
-
+    let model = try JSONDecoder().decode(AssetMetadataModel.self, from: marketMeta.rawData())
     debugPrint("marketMeta: ", marketMeta)
     let title = marketMeta["info"]["title"].stringValue
-    var logo = ""
-    do {
-      logo = try getUrlFromLink(link: marketMeta["info"]["branding"]["tv"]["logo"])
-    } catch {}
-
-    var image = ""
-    do {
-      image = try getUrlFromLink(link: marketMeta["info"]["branding"]["tv"]["image"])
-    } catch {}
-
-    var header = ""
-    do {
-      header = try getUrlFromLink(link: marketMeta["info"]["branding"]["tv"]["header_image"])
-    } catch {}
+    let logo = model.info?.branding?.tv?.logo?.url ?? ""
+    let image = model.info?.branding?.tv?.image?.url ?? ""
+    let header = model.info?.branding?.tv?.header_image?.url ?? ""
 
     return MarketplaceViewModel(
       id: marketplaceId,
