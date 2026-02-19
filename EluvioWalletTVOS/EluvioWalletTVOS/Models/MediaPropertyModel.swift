@@ -19,7 +19,7 @@ struct ResponsePaging: Codable {
   var total: Int = 0
 }
 
-class MediaProperty: Codable, Identifiable, Hashable {
+class MediaProperty: Codable, Identifiable, Hashable, Permissionable {
   var associated_marketplaces: [AssociatedMarketplaces]?
   var tv_header_logo: ImageLink?
   var header_logo: ImageLink?
@@ -36,10 +36,12 @@ class MediaProperty: Codable, Identifiable, Hashable {
   var main_page: MediaPropertyPage?
   var media_catalogs: [String]?
   var page_ids: [String]?
-  var permission_auth_state: JSON?
-  var permission_auth_state_raw: JSON?
+  var permission_auth_state: PermissionStateMap?
   var permission_sets: [String]?
   var permissions: PermissionsDto?
+  // Set on the client
+  var resolvedPermissions: ResolvedPermission?
+  var permissionChildren: [any Permissionable] { [main_page].compactMap { $0 } }
   var require_login: Bool?
   var slug: String?
   var sections: [String: MediaPropertySection]?
@@ -109,11 +111,14 @@ struct AssociatedMarketplaces: Codable {
   var tenant_slug: String
 }
 
-struct MediaPropertyPage: Codable {
+final class MediaPropertyPage: Permissionable {
   var id: String? = UUID().uuidString
   var label: String?
   var layout: JSON?
   var permissions: PermissionsDto?
+  var resolvedPermissions: ResolvedPermission?
+  // Sections aren't directly connected to the object, so stop propagation here.
+  var permissionChildren: [any Permissionable] { [] }
   var slug: String?
   var sections: [String]?
 }

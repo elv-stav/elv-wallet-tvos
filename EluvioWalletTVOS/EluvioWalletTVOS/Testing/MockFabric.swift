@@ -54,9 +54,9 @@ class MockFabric: Fabric {
 
   override func getPropertyPermissions(
     propertyId: String,
-  ) async throws -> JSON {
+  ) async throws -> PermissionStateMap {
     debugPrint("MockFabric: returning mock permissions")
-    return JSON(["permission_auth_state": [:]])
+    return [:]
   }
 
   override func getUrlFromLink(
@@ -85,7 +85,9 @@ class MockFabric: Fabric {
     return item
   }
 
-  override func getSectionItem(sectionId: String, sectionItemId: String) -> MediaPropertySectionItem? {
+  override func getSectionItem(sectionId: String, sectionItemId: String)
+    -> MediaPropertySectionItem?
+  {
     debugPrint("MockFabric: returning mock section item for \(sectionItemId)")
     // Find the item in mock sections
     for section in MockData.sections {
@@ -120,7 +122,7 @@ class MockFabric: Fabric {
     mediaCollectionId: String = "",
     mediaListId: String = "",
     mediaItemId: String = "",
-    permissionAuthState: JSON = JSON(),
+    permissionAuthState: PermissionStateMap = [:],
     isSearch: Bool = false
   ) async throws -> ResolvedPermission {
     debugPrint("MockFabric: returning authorized permission")

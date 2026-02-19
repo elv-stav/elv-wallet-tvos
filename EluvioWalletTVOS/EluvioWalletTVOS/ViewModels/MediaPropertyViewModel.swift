@@ -22,7 +22,7 @@ struct MediaPropertyViewModel: Identifiable, Codable, Equatable, Hashable {
   var sections: [String] = []
   var permissions: PermissionsDto? = nil
   var main_page: MediaPropertyPage? = nil
-  var permission_auth_state: JSON? = nil
+  var permission_auth_state: PermissionStateMap? = nil
   var purchaseImage: String = ""
   var hasAuth: Bool = false
   var model: MediaProperty

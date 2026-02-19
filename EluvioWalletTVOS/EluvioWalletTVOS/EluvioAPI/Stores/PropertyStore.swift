@@ -16,9 +16,18 @@ class PropertyStore {
     do {
       let response: MediaPropertiesResponse = try await NetworkManager.shared
         .request("mw/properties?include_public=\(includePublic)")
+
+      resolvePermissions(properties: response.contents)
+
       properties = response.contents.map { MediaPropertyViewModel.create(mediaProperty: $0) }
     } catch {
       print("Error loading properties \(error)")
+    }
+  }
+
+  func resolvePermissions(properties: [MediaProperty]) {
+    properties.forEach {
+      PermissionResolver.resolvePermissions($0, permissionStates: $0.permission_auth_state ?? [:])
     }
   }
 
@@ -26,6 +35,7 @@ class PropertyStore {
     do {
       let response: MediaProperty = try await NetworkManager.shared.request("mw/properties/\(id)")
       debugPrint("Fetched single property: \(id)")
+      resolvePermissions(properties: [response])
       let property = MediaPropertyViewModel.create(mediaProperty: response)
 
       if let index = properties.firstIndex(where: { $0.id == id }) {

@@ -117,10 +117,8 @@ struct PurchaseQRView: View {
 
       self.isChecking = true
       do {
-        // Should always be no_cache
-        let result = try await eluvio.fabric.getPropertyPermissions(propertyId: propertyId)
-        debugPrint("getPropertyPermissions result ", result)
-        let authState = result["permission_auth_state"]
+        let authState = try await eluvio.fabric.getPropertyPermissions(propertyId: propertyId)
+        debugPrint("getPropertyPermissions result ", authState)
 
         if authState.isEmpty {
           return

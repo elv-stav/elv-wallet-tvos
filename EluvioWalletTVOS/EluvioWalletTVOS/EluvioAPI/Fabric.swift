@@ -1461,7 +1461,7 @@ class Fabric: ObservableObject {
       property: property, primaryFilter: primaryFilter, accessCode: fabricToken)
   }
 
-  func getPropertyPermissions(propertyId: String) async throws -> JSON {
+  func getPropertyPermissions(propertyId: String) async throws -> PermissionStateMap {
     guard let signer = signer else {
       throw FabricError.configError("Could not get signer.")
     }
@@ -2304,7 +2304,7 @@ class Fabric: ObservableObject {
 
     let mediaProperty = try await getProperty(property: propertyId)
 
-    let authState = mediaProperty?.permission_auth_state ?? JSON()
+    let authState = mediaProperty?.permission_auth_state ?? [:]
 
     if let perms = mediaProperty?.permissions?.property_permissions {
       result.authorized = checkPermissionIds(permissionIds: perms, authState: authState)
@@ -2371,7 +2371,7 @@ class Fabric: ObservableObject {
     mediaCollectionId _: String = "",
     mediaListId _: String = "",
     mediaItemId: String = "",
-    permissionAuthState: JSON = JSON(),
+    permissionAuthState: PermissionStateMap = [:],
     isSearch: Bool = false
   ) async throws -> ResolvedPermission {
     // debugPrint("resolveContentPermission")
@@ -2381,7 +2381,7 @@ class Fabric: ObservableObject {
 
     var authState = permissionAuthState
     if authState.isEmpty {
-      authState = mediaProperty?.permission_auth_state ?? JSON()
+      authState = mediaProperty?.permission_auth_state ?? [:]
       // debugPrint("using mediaAuthState")
     }
 
@@ -2608,7 +2608,7 @@ class Fabric: ObservableObject {
     return result
   }
 
-  func isMediaAuthorized(permission: JSON?, authState: JSON) -> Bool {
+  func isMediaAuthorized(permission: JSON?, authState: PermissionStateMap) -> Bool {
     // debugPrint("isMediaAuthorized permission: \(permission) authState: \(authState)")
     if let permission = permission {
       if permission.isEmpty {
@@ -2626,8 +2626,7 @@ class Fabric: ObservableObject {
           continue
         }
 
-        let authorized = authState[pid]["authorized"]
-        if authorized.exists() && authorized.boolValue {
+        if authState[pid]?.authorized == true {
           return true
         }
       }
@@ -2637,7 +2636,7 @@ class Fabric: ObservableObject {
     return true
   }
 
-  func isAuthorized(permission: PermissionsDto?, authState: JSON) -> Bool {
+  func isAuthorized(permission: PermissionsDto?, authState: PermissionStateMap) -> Bool {
     guard let permission = permission else { return true }
 
     guard let permissionIds = permission.permission_item_ids else { return true }
@@ -2645,7 +2644,7 @@ class Fabric: ObservableObject {
     return checkPermissionIds(permissionIds: permissionIds, authState: authState)
   }
 
-  func checkPermissionIds(permissionIds: [String], authState: JSON) -> Bool {
+  func checkPermissionIds(permissionIds: [String], authState: PermissionStateMap) -> Bool {
     // debugPrint("checkPermissionIds")
 
     if permissionIds.isEmpty {
@@ -2654,7 +2653,7 @@ class Fabric: ObservableObject {
 
     for id in permissionIds {
       if !authState.isEmpty {
-        if authState[id]["authorized"].boolValue {
+        if authState[id]?.authorized == true {
           return true
         }
       }
@@ -2668,7 +2667,7 @@ class Fabric: ObservableObject {
     if let prop = property {
       if let authState = prop.permission_auth_state {
         for (key, value) in authState {
-          if value["authorized"].boolValue {
+          if value.authorized == true {
             return true
           }
         }
@@ -2677,29 +2676,4 @@ class Fabric: ObservableObject {
 
     return false
   }
-}
-
-struct ResolvedPermission: Codable, Hashable {
-  var authorized: Bool = true
-  var behavior: PermissionBehavior = .hide
-  var hide: Bool {
-    return !authorized && behavior == .hide
-  }
-
-  var disable: Bool {
-    return !authorized && behavior == .disable
-  }
-
-  var purchaseGate: Bool {
-    return !authorized && behavior == .showPurchase
-  }
-
-  var secondaryPurchaseOption: String = ""
-  var showAlternatePage: Bool {
-    return !authorized && behavior == .showAlternativePage
-  }
-
-  var alternatePageId: String = ""
-  var permissionItemIds: [String] = []
-  var cause: String = ""
 }

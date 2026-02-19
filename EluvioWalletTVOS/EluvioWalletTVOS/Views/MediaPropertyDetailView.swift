@@ -337,7 +337,7 @@ struct MediaPropertyDetailView: View {
                 propertyId: selectorId)
               // debugPrint("auth state::: ", authState)
               let authorized = eluvio.fabric.checkPermissionIds(
-                permissionIds: perms, authState: authState["permission_auth_state"])
+                permissionIds: perms, authState: authState)
               // debugPrint("authorized::: ", authorized)
 
               if !authorized {

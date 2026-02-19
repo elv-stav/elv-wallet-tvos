@@ -535,7 +535,7 @@ class RemoteSigner {
   }
 
   func getPropertyPermissions(propertyId: String, accessCode: String)
-    async throws -> JSON
+    async throws -> PermissionStateMap
   {
     return try await withCheckedThrowingContinuation { continuation in
       do {
@@ -575,7 +575,14 @@ class RemoteSigner {
                     code: response.response?.statusCode ?? 0,
                     response: respJSON, error: FabricError.unexpectedResponse("")))
               } else {
-                continuation.resume(returning: respJSON)
+                do {
+                  respJSON["permission_auth_state"]
+                  let permissions = try JSONDecoder().decode(
+                    PermissionStateMap.self, from: respJSON["permission_auth_state"].rawData())
+                  continuation.resume(returning: permissions)
+                } catch {
+                  continuation.resume(throwing: error)
+                }
               }
 
             case .failure(let error):
