@@ -10,6 +10,12 @@ class PropertyStore {
   // Properties that were fetched by the client, but aren't in the Discover page
   private var undiscoverableProperties: [String: MediaPropertyViewModel] = [:]
 
+  // Page cache keyed by "propertyId:pageId"
+  private var pageCache: [String: MediaPropertyPage] = [:]
+
+  // Section cache keyed by section ID
+  private var sectionCache: [String: MediaPropertySection] = [:]
+
   private init() {}
 
   func fetchProperties(includePublic: Bool = true) async {
@@ -55,112 +61,118 @@ class PropertyStore {
     return properties.first { $0.id == id } ?? undiscoverableProperties[id]
   }
 
-  //  func getProperties(
-  //    includePublic: Bool,
-  //    noCache: Bool = false,
-  //    noAuth: Bool = false,
-  //    newFetch: Bool = true,
-  //    devMode: Bool = false,
-  //    properties: [String]? = nil
-  //  ) async throws -> [MediaProperty] {
-  //    debugPrint(
-  //      "Fabric getProperties includingPublic \(includePublic) noCache \(noCache) noAuth \(noAuth) newFetch \(newFetch)"
-  //    )
-  //
-  //    if noCache || newFetch || mediaProperties.isEmpty {
-  //      var response = MediaPropertiesResponse()
-  //      if let allowedProperties = properties {
-  //        if !allowedProperties.isEmpty {
-  //          for propertyId in allowedProperties {
-  //            if let prop = try await getProperty(property: propertyId, noCache: true, newFetch: true)
-  //            {
-  //              response.contents.insert(prop, at: 0)
-  //              debugPrint("added allowed prop ", prop.title)
-  //            }
-  //          }
-  //
-  //          return response.contents
-  //        }
-  //      }
-  //
-  //      response = try await getProperties(
-  //        includePublic: includePublic,
-  //        noCache: noCache,
-  //        accessCode: noAuth ? "" : fabricToken)
-  //
-  //      if noAuth == false, !fabricToken.isEmpty {
-  //        try cacheMediaProperties(properties: response)
-  //      }
-  //      return response.contents
-  //    }
-  //
-  //    return mediaProperties.contents
-  //  }
-  //
-  //    func getProperties(
-  //      includePublic: Bool = true, noCache: Bool = false, accessCode: String,
-  //      parameters: [String: String] = [:]
-  //    ) async throws -> MediaPropertiesResponse {
-  //      // var result : MediaPropertiesResponse = try loadJsonFile("properties.json")
-  //      return try await withCheckedThrowingContinuation { continuation in
-  //        do {
-  //          var endpoint = try self.getAuthEndpoint()
-  //          endpoint = endpoint.appending("/mw/properties")
-  //          endpoint = endpoint.appending("?limit=100")
-  //          if environment != .prod {
-  //            endpoint = endpoint.appending("&env=\(environment)")
-  //          }
-  //
-  //          endpoint = endpoint.appending("&include_public=\(includePublic ? "true" : "false")")
-  //
-  //          if noCache {
-  //            endpoint = endpoint.appending("&no_cache=true")
-  //          }
-  //
-  //          print("getProperties Request: \(endpoint)")
-  //          // print("Params: \(parameters)")
-  //          let headers: HTTPHeaders = [
-  //            "Authorization": "Bearer \(accessCode)",
-  //            "Accept": "application/json",
-  //          ]
-  //          // print("Headers: \(headers)")
-  //
-  //          AF.request(
-  //            endpoint, parameters: parameters, encoding: URLEncoding.default, headers: headers
-  //          )
-  //          .debugLog()
-  //          .responseDecodable(of: MediaPropertiesResponse.self) { response in
-  //            var respJSON = JSON()
-  //            do {
-  //              respJSON = try JSON(data: response.data ?? Data())
-  //            } catch {}
-  //
-  //            switch response.result {
-  //            case let .success(result):
-  //              if respJSON["errors"].exists() {
-  //                continuation.resume(
-  //                  throwing: FabricError.apiError(
-  //                    code: response.response?.statusCode ?? 0,
-  //                    response: respJSON, error: FabricError.unexpectedResponse("")))
-  //              } else {
-  //                continuation.resume(returning: result)
-  //              }
-  //
-  //            case let .failure(error):
-  //              // print("Get properties error: \(error)")
-  //              var respJSON = JSON()
-  //              do {
-  //                respJSON = try JSON(data: response.data ?? Data())
-  //              } catch {}
-  //              continuation.resume(
-  //                throwing: FabricError.apiError(
-  //                  code: response.response?.statusCode ?? 0,
-  //                  response: respJSON, error: error))
-  //            }
-  //          }
-  //        } catch {
-  //          continuation.resume(throwing: error)
-  //        }
-  //      }
-  //    }
+  // MARK: - Pages
+
+  /// Fetches a page by ID, resolves its permissions, caches it, and returns it.
+  func fetchPage(
+    property: MediaProperty,
+    pageId: String
+  ) async throws -> MediaPropertyPage {
+    let cacheKey = "\(property.id):\(pageId)"
+    if let cached = pageCache[cacheKey] {
+      return cached
+    }
+    let page: MediaPropertyPage = try await NetworkManager.shared
+      .request("mw/properties/\(property.id)/pages/\(pageId)")
+    PermissionResolver.resolvePermissions(
+      page,
+      parentPermissions: property.resolvedPermissions,
+      permissionStates: property.permission_auth_state ?? [:])
+    pageCache[cacheKey] = page
+    return page
+  }
+
+  /// Finds the first page we are authorized to view, following redirects as needed.
+  /// Throws `PageRedirectError` for purchase gates or circular redirects.
+  func getFirstAuthorizedPage(
+    property: MediaProperty,
+    currentPage: MediaPropertyPage? = nil
+  ) async throws -> MediaPropertyPage {
+    var visitedPageIds: Set<String> = []
+    return try await resolveAuthorizedPage(
+      property: property, currentPage: currentPage, visitedPageIds: &visitedPageIds)
+  }
+
+  private func resolveAuthorizedPage(
+    property: MediaProperty,
+    currentPage: MediaPropertyPage?,
+    visitedPageIds: inout Set<String>
+  ) async throws -> MediaPropertyPage {
+    guard let page = currentPage else {
+      // No page yet — check property-level permissions first
+      if let propPerms = property.resolvedPropertyPermissions {
+        if propPerms.showAlternatePage, !propPerms.alternatePageId.isEmpty {
+          let redirectPage = try await fetchPage(
+            property: property, pageId: propPerms.alternatePageId)
+          return try await resolveAuthorizedPage(
+            property: property, currentPage: redirectPage, visitedPageIds: &visitedPageIds)
+        }
+        if propPerms.purchaseGate {
+          throw PageRedirectError.purchaseRequired(propertyId: property.id, pageId: nil)
+        }
+      }
+      // Authorized at property level — use the embedded main page (already has sections, etc.)
+      return try await resolveAuthorizedPage(
+        property: property, currentPage: property.main_page, visitedPageIds: &visitedPageIds)
+    }
+
+    let pageId = page.id ?? ""
+
+    // Check for purchase gate on page
+    if page.resolvedPagePermissions?.purchaseGate == true {
+      throw PageRedirectError.purchaseRequired(propertyId: property.id, pageId: pageId)
+    }
+
+    // Check for alternate page redirect
+    guard let pagePerms = page.resolvedPagePermissions,
+      pagePerms.showAlternatePage,
+      !pagePerms.alternatePageId.isEmpty
+    else {
+      // No redirect needed — authorized to view this page
+      return page
+    }
+
+    let redirectPageId = pagePerms.alternatePageId
+
+    // Circular redirect detection
+    if redirectPageId == pageId || visitedPageIds.contains(redirectPageId) {
+      throw PageRedirectError.circularRedirect
+    }
+
+    visitedPageIds.insert(pageId)
+    let redirectPage = try await fetchPage(property: property, pageId: redirectPageId)
+    return try await resolveAuthorizedPage(
+      property: property, currentPage: redirectPage, visitedPageIds: &visitedPageIds)
+  }
+
+  // MARK: - Sections
+
+  /// Fetches missing sections into cache with permissions already resolved.
+  func fetchSections(property: MediaProperty, page: MediaPropertyPage) async {
+    let sectionIds = page.sectionIds
+    let missingSectionIds = sectionIds.filter { sectionCache[$0] == nil }
+    guard !missingSectionIds.isEmpty else { return }
+
+    do {
+      let response: MediaPropertySectionsResponse = try await NetworkManager.shared.request(
+        "mw/properties/\(property.id)/sections?resolve_subsections=true",
+        body: missingSectionIds
+      )
+      PermissionResolver.resolvePermissions(
+        response.contents,
+        parentPermissions: page.resolvedPermissions,
+        permissionStates: property.permission_auth_state ?? [:]
+      )
+      for section in response.contents {
+        sectionCache[section.id] = section
+      }
+    } catch {
+      print("Error fetching sections: \(error)")
+    }
+  }
+
+  /// Returns cached sections for the given page (permissions already resolved).
+  func sections(for page: MediaPropertyPage) -> [MediaPropertySection] {
+    return page.sectionIds.compactMap { sectionCache[$0] }
+  }
 }

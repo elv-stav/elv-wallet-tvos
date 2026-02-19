@@ -8,7 +8,7 @@
 import Foundation
 import SwiftyJSON
 
-struct MediaPropertyViewModel: Identifiable, Codable, Equatable, Hashable {
+struct MediaPropertyViewModel: Identifiable, Decodable, Equatable, Hashable {
   var id: String = UUID().uuidString
   var title: String = ""
   var name: String = ""

@@ -8,6 +8,11 @@ enum PermissionResolver {
         parentPermissions: ResolvedPermission? = nil,
         permissionStates: PermissionStateMap
     ) {
+        // Resolve property/page-level permissions first
+        if resolveSpecialPermissions(permissionable, permissionStates: permissionStates) {
+            return
+        }
+
         resolveContentPermissions(permissionable, parentPermissions: parentPermissions, permissionStates: permissionStates)
 
         for child in permissionable.permissionChildren {
@@ -26,6 +31,45 @@ enum PermissionResolver {
     }
 
     // MARK: - Private
+
+    /// Resolves property-level or page-level permissions.
+    /// Returns true if we should short-circuit (skip content permission resolution).
+    private static func resolveSpecialPermissions(
+        _ permissionable: any Permissionable,
+        permissionStates: PermissionStateMap
+    ) -> Bool {
+        guard let dto = permissionable.permissions else { return false }
+
+        if let property = permissionable as? MediaProperty {
+            // Resolve property-level permissions
+            if let ids = dto.property_permissions, !ids.isEmpty {
+                let propDto = PermissionsDto(
+                    permission_item_ids: ids,
+                    behavior: dto.property_permissions_behavior,
+                    alternate_page_id: dto.property_permissions_alternate_page_id,
+                    secondary_market_purchase_option: dto.property_permissions_secondary_market_purchase_option
+                )
+                property.resolvedPropertyPermissions = propDto.toResolvedPermission(permissionStates: permissionStates)
+            }
+            // An inaccessible property could still render a Page, so don't short-circuit
+            return false
+        } else if let page = permissionable as? MediaPropertyPage {
+            // Resolve page-level permissions
+            if let ids = dto.page_permissions, !ids.isEmpty {
+                let pageDto = PermissionsDto(
+                    permission_item_ids: ids,
+                    behavior: dto.page_permissions_behavior,
+                    alternate_page_id: dto.page_permissions_alternate_page_id,
+                    secondary_market_purchase_option: dto.page_permissions_secondary_market_purchase_option
+                )
+                page.resolvedPagePermissions = pageDto.toResolvedPermission(permissionStates: permissionStates)
+            }
+            // If page is unauthorized, skip content permissions — nothing will be visible
+            return page.resolvedPagePermissions?.authorized == false
+        }
+
+        return false
+    }
 
     private static func resolveContentPermissions(
         _ permissionable: any Permissionable,

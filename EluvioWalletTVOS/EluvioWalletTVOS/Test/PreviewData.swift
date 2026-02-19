@@ -27,8 +27,6 @@ enum PreviewData {
   static let sampleMediaPropertyPage: MediaPropertyPage = {
     var page = MediaPropertyPage()
     page.id = "preview-page-001"
-    page.slug = "main"
-    page.label = "Main Page"
     return page
   }()
 

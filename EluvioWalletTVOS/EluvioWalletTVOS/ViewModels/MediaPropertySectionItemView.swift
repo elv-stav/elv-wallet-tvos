@@ -10,7 +10,7 @@ import SwiftyJSON
 
 enum ImageAspectRatio: String, Codable { case square, portrait, landscape }
 
-struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
+struct MediaPropertySectionMediaItemViewModel: Decodable, Identifiable, Hashable {
   var id: String
   var media_id: String
   var display: DisplaySettings
@@ -58,19 +58,19 @@ struct MediaPropertySectionMediaItemViewModel: Codable, Identifiable, Hashable {
       return disable
     }
 
-    if let permission = sectionItem?.resolvedPermission {
+    if let permission = sectionItem?.resolvedPermissions {
       if !permission.authorized {
         return permission.disable
       }
     }
 
-    if let permission = sectionItem?.media?.resolvedPermission {
+    if let permission = sectionItem?.media?.resolvedPermissions {
       if !permission.authorized {
         return permission.disable
       }
     }
 
-    if let permission = mediaItem?.resolvedPermission {
+    if let permission = mediaItem?.resolvedPermissions {
       if !permission.authorized {
         return permission.disable
       }

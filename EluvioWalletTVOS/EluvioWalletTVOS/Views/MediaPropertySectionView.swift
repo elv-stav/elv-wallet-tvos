@@ -403,8 +403,8 @@ struct MediaPropertyRegularSectionView: View {
             propertyId: propertyId, pageId: pageId, sectionId: section.id,
             sectionItemId: item.id ?? "", mediaItemId: item.media_id ?? "")
 
-          item.media?.resolvedPermission = mediaPermission
-          item.resolvedPermission = mediaPermission
+          item.media?.resolvedPermissions = mediaPermission
+          item.resolvedPermissions = mediaPermission
 
           if !mediaPermission.hide {
             let viewItem = MediaPropertySectionMediaItemViewModel.create(
@@ -842,15 +842,15 @@ struct MediaPropertySectionView: View {
         if section.type != "search" {
           print("Fetching section \(section.id)")
           do {
-            if section.resolvedPermission == nil {
+            if section.resolvedPermissions == nil {
               self.permission = try await eluvio.fabric.resolveContentPermission(
                 propertyId: propertyId, pageId: pageId, sectionId: section.id)
-              section.resolvedPermission = self.permission
+              section.resolvedPermissions = self.permission
             } else {
-              self.permission = section.resolvedPermission
+              self.permission = section.resolvedPermissions
             }
           } catch {
-            self.permission = section.resolvedPermission
+            self.permission = section.resolvedPermissions
           }
         }
 

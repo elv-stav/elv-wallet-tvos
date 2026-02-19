@@ -283,7 +283,7 @@ struct ContentView: View {
       .navigationDestination(for: NavDestination.self) { destination in
         switch destination {
         case .property(let params):
-          MediaPropertyDetailView(propertyId: params.property.id, pageId: params.pageId)
+          MediaPropertyDetailView(propertyId: params.property.id)
         case .html(let params):
           QRView(url: params.url, backgroundImage: params.backgroundImage, title: params.title)
         case .purchaseQRView(let params):

@@ -2536,17 +2536,17 @@ class Fabric: ObservableObject {
                       result.authorized = true
                     } else {
                       result.authorized = isMediaAuthorized(
-                        permission: mediaItem.permissions, authState: authState)
+                        permission: mediaItem.legacy_permissions, authState: authState)
                     }
                   } else {
                     result.authorized = isMediaAuthorized(
-                      permission: mediaItem.permissions, authState: authState)
+                      permission: mediaItem.legacy_permissions, authState: authState)
                   }
                 }
               }
 
               if let mediaItem = sectionItem.media {
-                if let perm = mediaItem.permissions {
+                if let perm = mediaItem.legacy_permissions {
                   if !perm.arrayValue.isEmpty {
                     result.permissionItemIds = []
                     for pid in perm.arrayValue {
@@ -2563,27 +2563,25 @@ class Fabric: ObservableObject {
 
     if result.authorized {
       if !mediaItemId.isEmpty, let mediaItem = getMediaItem(mediaId: mediaItemId) {
-        // debugPrint("Media Item Id giving, permissions", mediaItem.permissions)
         var isPublic = false
         if let publicField = mediaItem.public {
-          // debugPrint("media public field ", publicField)
           if publicField {
             result.authorized = true
             isPublic = true
           } else {
             result.authorized = isMediaAuthorized(
-              permission: mediaItem.permissions, authState: authState)
+              permission: mediaItem.legacy_permissions, authState: authState)
           }
         } else {
           result.authorized = isMediaAuthorized(
-            permission: mediaItem.permissions, authState: authState)
+            permission: mediaItem.legacy_permissions, authState: authState)
         }
 
         if isSearch && !result.authorized {
           result.behavior = searchBehavior
         }
 
-        if let perm = mediaItem.permissions {
+        if let perm = mediaItem.legacy_permissions {
           if !perm.arrayValue.isEmpty {
             result.permissionItemIds = []
             for pid in perm.arrayValue {

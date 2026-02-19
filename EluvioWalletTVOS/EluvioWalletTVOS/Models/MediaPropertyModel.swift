@@ -8,7 +8,7 @@
 import Foundation
 import SwiftyJSON
 
-struct MediaPropertiesResponse: Codable {
+struct MediaPropertiesResponse: Decodable {
   var contents: [MediaProperty] = []
   var paging: ResponsePaging = .init()
 }
@@ -19,7 +19,7 @@ struct ResponsePaging: Codable {
   var total: Int = 0
 }
 
-class MediaProperty: Codable, Identifiable, Hashable, Permissionable {
+class MediaProperty: Decodable, Identifiable, Hashable, Permissionable {
   var associated_marketplaces: [AssociatedMarketplaces]?
   var tv_header_logo: ImageLink?
   var header_logo: ImageLink?
@@ -35,12 +35,12 @@ class MediaProperty: Codable, Identifiable, Hashable, Permissionable {
   var parent_id: String?
   var main_page: MediaPropertyPage?
   var media_catalogs: [String]?
-  var page_ids: [String]?
   var permission_auth_state: PermissionStateMap?
   var permission_sets: [String]?
   var permissions: PermissionsDto?
   // Set on the client
   var resolvedPermissions: ResolvedPermission?
+  var resolvedPropertyPermissions: ResolvedPermission?
   var permissionChildren: [any Permissionable] { [main_page].compactMap { $0 } }
   var require_login: Bool?
   var slug: String?
@@ -113,28 +113,34 @@ struct AssociatedMarketplaces: Codable {
 
 final class MediaPropertyPage: Permissionable {
   var id: String? = UUID().uuidString
-  var label: String?
   var layout: JSON?
   var permissions: PermissionsDto?
   var resolvedPermissions: ResolvedPermission?
+  var resolvedPagePermissions: ResolvedPermission?
   // Sections aren't directly connected to the object, so stop propagation here.
   var permissionChildren: [any Permissionable] { [] }
+  var label: String?
   var slug: String?
   var sections: [String]?
+
+  /// Section IDs from layout — this is where the server stores the page's section references.
+  var sectionIds: [String] {
+    layout?["sections"].arrayValue.compactMap { $0.string } ?? []
+  }
 }
 
-struct MediaPropertySectionsResponse: Codable {
+struct MediaPropertySectionsResponse: Decodable {
   var contents: [MediaPropertySection] = []
   var paging: ResponsePaging = .init()
   var metadata: JSON?
 }
 
-struct MediaPropertyItemsResponse: Codable {
-  var contents: [MediaPropertySectionMediaItem] = []
-  var paging: ResponsePaging = .init()
+struct MediaPropertyItemsResponse: Decodable {
+  var contents: [MediaPropertySectionMediaItem]
+  var paging: ResponsePaging
 }
 
-struct MediaPropertySection: Codable, Identifiable, Hashable {
+final class MediaPropertySection: Identifiable, Hashable, Permissionable {
   var id: String = UUID().uuidString
   var content: [MediaPropertySectionItem]? = []
   var description: String?
@@ -145,7 +151,8 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
   var type: String?
   var hero_items: JSON?
   var sections: [String]?
-  var resolvedPermission: ResolvedPermission? = nil
+  var resolvedPermissions: ResolvedPermission?
+  var permissionChildren: [any Permissionable] { content ?? [] }
 
   var displayLimit: Int {
     display?.display_limit ?? 0
@@ -170,22 +177,9 @@ struct MediaPropertySection: Codable, Identifiable, Hashable {
   func hash(into hasher: inout Hasher) {
     hasher.combine(id)
   }
-
-  init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
-    content = try container.decodeIfPresent([MediaPropertySectionItem].self, forKey: .content) ?? []
-    description = try container.decodeIfPresent(String.self, forKey: .description) ?? ""
-    display = try container.decodeIfPresent(DisplaySettings.self, forKey: .display) ?? nil
-    label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
-    permissions = try container.decodeIfPresent(PermissionsDto.self, forKey: .permissions) ?? nil
-    type = try container.decodeIfPresent(String.self, forKey: .type) ?? ""
-    hero_items = try container.decodeIfPresent(JSON.self, forKey: .hero_items) ?? nil
-    sections = try container.decodeIfPresent([String].self, forKey: .sections) ?? nil
-  }
 }
 
-struct MediaPropertySectionItem: Codable, Identifiable, Hashable {
+final class MediaPropertySectionItem: Identifiable, Hashable, Permissionable {
   var id: String? = UUID().uuidString
   var banner_image: ImageLink?
   var banner_image_mobile: ImageLink?
@@ -204,7 +198,8 @@ struct MediaPropertySectionItem: Codable, Identifiable, Hashable {
   var permissions: PermissionsDto?
   var page_id: String?
   var url: String?
-  var resolvedPermission: ResolvedPermission? = nil
+  var resolvedPermissions: ResolvedPermission?
+  var permissionChildren: [any Permissionable] { [] }
 
   func getBannerUrl() -> String {
     return banner_image?.url ?? ""
@@ -224,7 +219,7 @@ var debugStartDate = Date() + 4 * 60
 var debugStreamStartDate = Date() + 3 * 60
 var debugEndDate = Date() + 5 * 60
 
-struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
+final class MediaPropertySectionMediaItem: Identifiable, Hashable, Permissionable {
   var id: String? = UUID().uuidString
   var catalog_title: String? = ""
   var description: String? = ""
@@ -241,7 +236,7 @@ struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
   var gallery: [GalleryItem]? = nil
   var headers: [String]? = nil
   var media: [String]? = nil
-  var media_lists: [String]?  // This is an array of media items but the item's media field is a list of strings?
+  var media_lists: [String]?
   var media_catalog_id: String? = ""
   var media_file: JSON?
   var media_link: JSON?
@@ -255,166 +250,12 @@ struct MediaPropertySectionMediaItem: Codable, Identifiable, Hashable {
   var type: String? = ""
   var icons: [JSON]? = nil
   var `public`: Bool? = nil
-  var permissions: JSON? = nil
-
-  var resolvedPermission: ResolvedPermission? = nil
-
-  func thumbnail() -> String {
-    let url =
-      thumbnail_image_square?.url
-      ?? thumbnail_image_portrait?.url
-      ?? thumbnail_image_landscape?.url
-      ?? ""
-    if !url.isEmpty {
-      return url + "&width=400"
-    }
-
-    return ""
-  }
-
-  var startDate: Date? {
-    if debugTimeStatus {
-      return debugStartDate
-    }
-
-    if let startTime = start_time {
-      return parseDateString(startTime)
-    }
-
-    if let startTime = stream_start_time {
-      return parseDateString(startTime)
-    }
-
-    return nil
-  }
-
-  var streamStartDate: Date? {
-    if debugTimeStatus {
-      return debugStreamStartDate
-    }
-
-    if var startTime = stream_start_time {
-      return parseDateString(startTime)
-    }
-    return startDate
-  }
-
-  var endDate: Date? {
-    if debugTimeStatus {
-      return debugEndDate
-    }
-
-    return parseDateString(end_time ?? "")
-  }
-
-  var startDateTimeString: String {
-    let df = DateFormatter()
-    df.dateFormat = "MM.d 'at' hh:mm a"
-    df.amSymbol = "AM"
-    df.pmSymbol = "PM"
-
-    return df.string(from: startDate ?? Date())
-  }
-
-  var streamStartDateTimeString: String {
-    let df = DateFormatter()
-    df.dateFormat = "MMM d 'at' hh:mm a"
-    df.amSymbol = "AM"
-    df.pmSymbol = "PM"
-
-    return df.string(from: streamStartDate ?? Date())
-  }
-
-  var timeUntilStart: String {
-    if isUpcoming {
-      let formatter = DateComponentsFormatter()
-      formatter.unitsStyle = .positional
-      formatter.allowedUnits = [.hour, .minute, .second]
-      formatter.zeroFormattingBehavior = .pad
-
-      if let date = startDate {
-        let remainingTime: TimeInterval = date.timeIntervalSince(Date())
-        return formatter.string(from: remainingTime) ?? ""
-      }
-    }
-
-    return ""
-  }
-
-  var timeUntilStartLong: String {
-    if isUpcoming {
-      if let date = startDate {
-        let remainingTime: TimeInterval = date.timeIntervalSince(Date())
-
-        let formatter = DateComponentsFormatter()
-        formatter.unitsStyle = .full
-
-        if remainingTime >= 60 * 60 * 24 {
-          formatter.allowedUnits = [.day, .hour, .minute, .second]
-        } else if remainingTime >= 60 * 60 {
-          formatter.allowedUnits = [.hour, .minute, .second]
-        } else if remainingTime >= 60 {
-          formatter.allowedUnits = [.second, .minute]
-        } else {
-          formatter.allowedUnits = [.second]
-        }
-
-        formatter.zeroFormattingBehavior = .pad
-
-        return formatter.string(from: remainingTime) ?? " "
-      }
-    }
-
-    return ""
-  }
-
-  var hasStarted: Bool {
-    return !isUpcoming
-  }
-
-  var hasEnded: Bool {
-    if let endDate = endDate {
-      return endDate < Date()
-    }
-    return false
-  }
-
-  var isUpcoming: Bool {
-    if hasEnded {
-      // debugPrint("isUpcoming, already ended")
-      return false
-    }
-
-    if let date = streamStartDate {
-      // debugPrint("isUpcoming ", date > Date())
-      return date > Date()
-    }
-
-    if let date = startDate {
-      // debugPrint("isUpcoming ", date > Date())
-      return date > Date()
-    }
-
-    return false
-  }
-
-  var currentlyLive: Bool {
-    if let live = live_video {
-      if !isUpcoming && live && hasStarted && !hasEnded {
-        return true
-      }
-    }
-
-    return false
-  }
-
-  static func == (lhs: MediaPropertySectionMediaItem, rhs: MediaPropertySectionMediaItem) -> Bool {
-    return lhs.id == rhs.id
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+  // Normalized at decode time from the server's [{permission_item_id: "..."}] format
+  var permissions: PermissionsDto?
+  // Original server JSON for permissions, used by legacy Fabric.swift code
+  var legacy_permissions: JSON?
+  var resolvedPermissions: ResolvedPermission?
+  var permissionChildren: [any Permissionable] { [] }
 }
 
 struct TenantDto: Codable {

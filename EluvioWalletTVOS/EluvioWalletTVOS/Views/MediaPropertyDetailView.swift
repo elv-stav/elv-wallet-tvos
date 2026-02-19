@@ -64,32 +64,28 @@ struct MediaPropertyDetailView: View {
   @EnvironmentObject var eluvio: EluvioAPI
 
   private let propertyId: String
-  @State var pageId: String = "main"
 
   private var propertyView: MediaPropertyViewModel?
   private var property: MediaProperty? {
     propertyView?.model
   }
+  @State private var activePage: MediaPropertyPage?
   @State private var sections: [MediaPropertySection] = []
   @FocusState private var switcherFocused
-  @FocusState private var headerFocused
   @State private var playerItem: AVPlayerItem? = nil
   @State private var backgroundImage: String = ""
-  @State private var opacity: Double = 0.0
-  @State private var isRefreshing = false
-  @State private var permissions: ResolvedPermission? = nil
-  @State private var refreshId = ""
-  @State private var showSwitcherMenu = false
   @State private var subProperties: [PropertySelector] = []
   @State private var currentSubproperty: MediaProperty?
   @State private var currentSubIndex: Int = 0
-  @State private var menuOpen = false
-  let refreshTimer = Timer.publish(every: 24 * 60 * 60, on: .main, in: .common).autoconnect()
 
-  init(propertyId: String, pageId: String = "main") {
+  init(propertyId: String) {
     self.propertyId = propertyId
-    self.pageId = pageId
     propertyView = PropertyStore.shared.getProperty(id: propertyId)
+  }
+
+  /// The property to use for page/section resolution (subproperty if active, otherwise main).
+  private var activeProperty: MediaProperty? {
+    currentSubproperty ?? property
   }
 
   var body: some View {
@@ -130,17 +126,10 @@ struct MediaPropertyDetailView: View {
         }
 
         VStack(spacing: 0) {
-          ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
-            if let propertyId = currentSubproperty?.id {
+          if let activeProperty {
+            ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
               MediaPropertySectionView(
-                propertyId: propertyId, pageId: pageId, section: section,
-                isFirstSection: index == 0
-              )
-              .fixedSize(horizontal: false, vertical: true)
-              .padding(0)
-            } else if let propertyId = property?.id {
-              MediaPropertySectionView(
-                propertyId: propertyId, pageId: pageId, section: section,
+                propertyId: activeProperty.id, pageId: activePage?.id ?? "", section: section,
                 isFirstSection: index == 0
               )
               .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +138,6 @@ struct MediaPropertyDetailView: View {
           }
         }
         .prefersDefaultFocus(in: NamespaceProperty)
-        .id(refreshId)
 
         HStack(alignment: .top) {
           Spacer()
@@ -186,14 +174,9 @@ struct MediaPropertyDetailView: View {
 
               IconButton(
                 action: {
-                  debugPrint("Search....")
-                  var propId = property?.id ?? ""
-                  if let propertyId = currentSubproperty?.id {
-                    propId = propertyId
-                  }
+                  let propId = activeProperty?.id ?? propertyId
                   eluvio.pathState.searchParams = SearchParams(propertyId: propId)
                   eluvio.pathState.path.append(.search)
-
                 }, iconName: "search"
               )
               .padding(.trailing, 20)
@@ -212,283 +195,128 @@ struct MediaPropertyDetailView: View {
       .frame(maxWidth: .infinity, alignment: .topLeading)
     }
     .task {
-      // Force refresh property every minute while on PropertyDetail screen
-      do {
-        while true {
-          await PropertyStore.shared.fetchProperty(id: propertyId)
-          try await Task.sleep(for: .minutes(1))
-        }
-      } catch {
-        // Sleep threw because view is being removed. Expected - nothing to do
-      }
+      await loadProperty()
     }
     .scrollClipDisabled()
     .edgesIgnoringSafeArea(.all)
     .accessibilityIdentifier("property_detail_\(propertyId)")
     .onChange(of: currentSubIndex) {
-      if subProperties.count > currentSubIndex {
-        let sub = subProperties[currentSubIndex]
+      guard subProperties.count > currentSubIndex else { return }
+      let sub = subProperties[currentSubIndex]
+      guard sub.propertyId != currentSubproperty?.id else { return }
 
-        if sub.propertyId == self.currentSubproperty?.id ?? "" {
-          return
-        }
-
-        Task {
-          if let subproperty = try await eluvio.fabric.getProperty(property: sub.propertyId) {
-            self.currentSubproperty = subproperty
-            eluvio.needsRefresh()
-          }
-          opacity = 0.0
-          refresh(findSubs: false)
+      Task {
+        await PropertyStore.shared.fetchProperty(id: sub.propertyId)
+        if let vm = PropertyStore.shared.getProperty(id: sub.propertyId) {
+          currentSubproperty = vm.model
+          await loadPageAndSections()
         }
       }
     }
     .background(
       Color.black.edgesIgnoringSafeArea(.all)
     )
-    .onAppear {
-      debugPrint("MediaPropertyDetailView onAppear")
-      Task {
-        try? await Task.sleep(nanoseconds: 2_000_000_000)
-        withAnimation(.easeInOut(duration: 1)) {
-          opacity = 1.0
-        }
-      }
-      refresh()
+  }
+
+  private func loadProperty() async {
+    await PropertyStore.shared.fetchProperty(id: propertyId)
+    await loadSubproperties()
+    await loadPageAndSections()
+  }
+
+  private func loadPageAndSections() async {
+    guard let mediaProperty = activeProperty else { return }
+
+    do {
+      let page = try await PropertyStore.shared.getFirstAuthorizedPage(property: mediaProperty)
+      await PropertyStore.shared.fetchSections(property: mediaProperty, page: page)
+      activePage = page
+      sections = PropertyStore.shared.sections(for: page)
+
+      // Populate Fabric's legacy caches so existing section views can look up items
+      try? await eluvio.fabric.cachePropertySections(
+        property: mediaProperty.id, sections: sections)
+
+      await loadHeroBackground()
+    } catch PageRedirectError.purchaseRequired {
+      // TODO: Show purchase UI
+    } catch {
+      print("Error loading page: \(error)")
     }
-    .onWillDisappear {
-      withAnimation(.easeInOut(duration: 2)) {
-        opacity = 0.0
+  }
+
+  private func loadHeroBackground() async {
+    guard let section = sections.first,
+      let hero = section.hero_items?.array?.first
+    else { return }
+
+    let video = hero["display"]["background_video"]
+    let background = hero["display"]["background_image"]
+
+    if !video.isEmpty && playerItem == nil {
+      do {
+        playerItem = try await MakePlayerItemFromLink(fabric: eluvio.fabric, link: video)
+      } catch {
+        debugPrint("Error making video item: ", error)
       }
-      eluvio.needsRefresh()
     }
-    .onReceive(refreshTimer) { _ in
-      Task {
-        if let currentAccount = eluvio.accountManager.currentAccount {
-          if currentAccount.isTokenExpiredIn(seconds: 2 * 24 * 60 * 60) {
-            await eluvio.refreshFabricToken()
-            refresh()
-          }
-        }
+
+    if playerItem == nil, !background.isEmpty {
+      do {
+        backgroundImage = try eluvio.fabric.getUrlFromLink(link: background)
+      } catch {
+        debugPrint("Error getting background image url: ", error)
       }
     }
   }
 
-  func refresh(findSubs: Bool = true) {
-    debugPrint("MediaPropertyDetailView refresh() propertyId: ", propertyId)
-    debugPrint("MediaPropertyDetailView refresh() page: ", pageId)
+  private func loadSubproperties() async {
+    guard let mediaProperty = property, currentSubproperty == nil else { return }
 
-    if isRefreshing {
-      debugPrint("no need for a refresh..exiting")
-      return
+    var parentProperty = mediaProperty
+    if let parentId = mediaProperty.parent_id, !parentId.isEmpty {
+      if let prop = try? await eluvio.fabric.getProperty(property: parentId) {
+        parentProperty = prop
+      }
     }
 
-    debugPrint("MediaPropertyDetailView refreshId ", refreshId)
+    guard let selections = parentProperty.property_selection?.arrayValue else { return }
 
-    if refreshId == eluvio.refreshId {
-      debugPrint("skipping refresh...")
-      return
-    }
-    refreshId = eluvio.refreshId
-
-    playerItem = nil
-    backgroundImage = ""
-    isRefreshing = true
-
-    if propertyId.isEmpty {
-      print("Error: propertyId is empty")
-      return
-    }
-
-    debugPrint("refresh, current supbproperty  ", currentSubproperty)
-
-    Task {
-      defer {
-        self.isRefreshing = false
-        debugPrint("MediaPropertyDetailView refresh done: setting refreshId ", refreshId)
-      }
-
-      guard let mediaProperty = property else {
-        debugPrint("Could not find property")
-        return
-      }
-      debugPrint("Fetched property ", mediaProperty.id)
-      // Important to have currentSubproperty == nil to keep state of the switcher on child properties on refresh
-      if findSubs && currentSubproperty == nil {
-        // Retrieving sub properties to populate Search In: filters
-        var subs: [PropertySelector] = []
-        var parentProperty = mediaProperty
-        if let parentId = mediaProperty.parent_id {
-          debugPrint("Found parent id", parentId)
-          if !parentId.isEmpty {
-            if let prop = try await eluvio.fabric.getProperty(property: parentId) {
-              parentProperty = prop
-            }
-          }
-        }
-
-        if var subproperties = parentProperty.property_selection {
-          for subpropSelection in subproperties.arrayValue {
-            do {
-              let selectorId = subpropSelection["property_id"].stringValue
-              let perms = subpropSelection["permission_item_ids"].arrayValue.map { $0.stringValue }
-              // debugPrint("Subproperty permission ids ", perms)
-              let authState = try await eluvio.fabric.getPropertyPermissions(
-                propertyId: selectorId)
-              // debugPrint("auth state::: ", authState)
-              let authorized = eluvio.fabric.checkPermissionIds(
-                permissionIds: perms, authState: authState)
-              // debugPrint("authorized::: ", authorized)
-
-              if !authorized {
-                continue
-              }
-
-              var logoUrl = ""
-              debugPrint("subpropSelection : ", subpropSelection)
-              debugPrint("logo link: ", subpropSelection["logo"])
-              do {
-                logoUrl = try eluvio.fabric.getUrlFromLink(link: subpropSelection["tile"])
-              } catch {
-                print("Could not get logo from link ", error)
-              }
-
-              var iconUrl = ""
-              do {
-                iconUrl = try eluvio.fabric.getUrlFromLink(link: subpropSelection["icon"])
-              } catch {
-                print("Could not get icon from link ", error)
-              }
-
-              let selector = PropertySelector(
-                logoUrl: logoUrl,
-                iconUrl: iconUrl,
-                propertyId: selectorId,
-                title: subpropSelection["title"].stringValue)
-              debugPrint("selector created: ", selector)
-              if !selector.isEmpty {
-                subs.append(selector)
-                debugPrint("added selector")
-              }
-            } catch {
-              print("Couldn't process sub property ", subpropSelection)
-            }
-          }
-        }
-
-        await MainActor.run {
-          if subs.count > 1 {
-            subProperties = subs
-          }
-        }
-
-        if !subProperties.isEmpty {
-          if let subproperty = try await eluvio.fabric.getProperty(
-            property: subProperties[0].propertyId)
-          {
-            await MainActor.run {
-              self.currentSubproperty = subproperty
-            }
-          }
-        }
-      }
-
-      var altPageId = self.pageId
-      var altProperty = property
-      var altPropertyId = propertyId
-
-      if currentSubproperty != nil && currentSubproperty?.id != propertyId {
-        if let subId = currentSubproperty?.id {
-          altPropertyId = subId
-          altProperty = currentSubproperty
-        }
-      }
-
+    var subs: [PropertySelector] = []
+    for subpropSelection in selections {
       do {
-        debugPrint("Property title ", altProperty?.title)
-        // debugPrint("Property permissions ", altProperty?.permissions)
-        // debugPrint("Property authState ", altProperty?.permission_auth_state)
-        // debugPrint("Page permissions ", altProperty?.main_page?.permissions)
+        let selectorId = subpropSelection["property_id"].stringValue
+        let perms = subpropSelection["permission_item_ids"].arrayValue.map { $0.stringValue }
+        let authState = try await eluvio.fabric.getPropertyPermissions(propertyId: selectorId)
+        let authorized = eluvio.fabric.checkPermissionIds(
+          permissionIds: perms, authState: authState)
 
-        var pagePerms = try await eluvio.fabric.resolvePagePermission(
-          propertyId: altPropertyId, pageId: altPageId)
-        // debugPrint("Main Page resolved permissions", pagePerms)
-        if !pagePerms.authorized {
-          if pagePerms.behavior == .showAlternativePage {
-            self.pageId = pagePerms.alternatePageId
-            debugPrint("Alternate pageId ", pagePerms.alternatePageId)
-            // debugPrint("Setting pageId ", pageId)
-            altPageId = pagePerms.alternatePageId
+        guard authorized else { continue }
 
-            pagePerms = try await eluvio.fabric.resolvePagePermission(
-              propertyId: altPropertyId, pageId: altPageId)
-            if !pagePerms.authorized {
-              if pagePerms.behavior == .showAlternativePage {
-                self.pageId = pagePerms.alternatePageId
-                altPageId = pagePerms.alternatePageId
-              }
-            }
+        let logoUrl = (try? eluvio.fabric.getUrlFromLink(link: subpropSelection["tile"])) ?? ""
+        let iconUrl = (try? eluvio.fabric.getUrlFromLink(link: subpropSelection["icon"])) ?? ""
 
-          } else if pagePerms.behavior == .showPurchase {
-            // TODO: Waht to show?
-          }
+        let selector = PropertySelector(
+          logoUrl: logoUrl,
+          iconUrl: iconUrl,
+          propertyId: selectorId,
+          title: subpropSelection["title"].stringValue)
+        if !selector.isEmpty {
+          subs.append(selector)
         }
       } catch {
-        print(
-          "Could not resolve permissions for property id \(altPropertyId)",
-          error.localizedDescription)
+        print("Couldn't process sub property ", subpropSelection)
       }
+    }
 
-      do {
-        debugPrint("MediaPropertyDetailView getting page sections")
-        sections = try await eluvio.fabric.getPropertyPageSections(
-          property: altPropertyId, page: altPageId)
-        debugPrint("finished getting sections. ", sections.count)
-      } catch let FabricError.apiError(code, response, error) {
-        debugPrint("Error getting page sections")
-        await eluvio.handleApiError(code: code, response: response, error: error)
-      } catch {
-        debugPrint("Error:", error)
-      }
+    if subs.count > 1 {
+      subProperties = subs
+    }
 
-      var backgroundImageString = ""
-      // Finding the hero video to play
-      if !sections.isEmpty {
-        var section = sections[0]
-
-        if let heros = section.hero_items?.arrayValue {
-          // debugPrint("found heros", heros[0])
-          if !heros.isEmpty {
-            let video = heros[0]["display"]["background_video"]
-            let background = heros[0]["display"]["background_image"]
-            // debugPrint("video: ", video)
-            if !video.isEmpty && self.playerItem == nil {
-              do {
-                let item = try await MakePlayerItemFromLink(fabric: eluvio.fabric, link: video)
-                await MainActor.run {
-                  self.playerItem = item
-                  // debugPrint("playerItem set")
-                }
-              } catch {
-                debugPrint("Error making video item: ", error)
-              }
-            }
-
-            if !background.isEmpty {
-              do {
-                let item = try eluvio.fabric.getUrlFromLink(link: background)
-                backgroundImageString = item
-              } catch {
-                debugPrint("Error getting background image url: ", error)
-              }
-            }
-          }
-        }
-      }
-      await MainActor.run {
-        if self.playerItem == nil && !backgroundImageString.isEmpty {
-          self.backgroundImage = backgroundImageString
-        }
+    if let firstSub = subProperties.first {
+      await PropertyStore.shared.fetchProperty(id: firstSub.propertyId)
+      if let vm = PropertyStore.shared.getProperty(id: firstSub.propertyId) {
+        currentSubproperty = vm.model
       }
     }
   }

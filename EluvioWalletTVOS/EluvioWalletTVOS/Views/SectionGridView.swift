@@ -167,8 +167,8 @@ struct SectionGridView: View {
               propertyId: propertyId, pageId: pageId, sectionId: section.id,
               sectionItemId: item.id ?? "", mediaItemId: item.media_id ?? "")
 
-            item.media?.resolvedPermission = mediaPermission
-            item.resolvedPermission = mediaPermission
+            item.media?.resolvedPermissions = mediaPermission
+            item.resolvedPermissions = mediaPermission
 
             if !mediaPermission.hide {
               let viewItem = MediaPropertySectionMediaItemViewModel.create(

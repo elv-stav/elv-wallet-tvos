@@ -17,10 +17,11 @@ class NetworkManager {
     self.session = Session(interceptor: interceptor)
   }
 
-  func request<T: Codable>(
+  func request<T: Decodable>(
     _ path: String,
     method: HTTPMethod = .get,
-    parameters: Parameters = [:]
+    parameters: Parameters = [:],
+    body: (any Encodable)? = nil
   ) async throws -> T {
     var url = URL(string: configStore.apiBaseUrl + path.trimmingPrefix("/"))!
     if NetworkStore.shared.environment == .staging {
@@ -31,6 +32,20 @@ class NetworkManager {
       "Content-Type": "application/json",
       "Authorization": "Bearer \(accountStore.bestToken)",
     ]
+
+    if let body {
+      var urlRequest = URLRequest(url: url)
+      urlRequest.method = .post
+      urlRequest.headers = headers
+      urlRequest.httpBody = try JSONEncoder().encode(body)
+
+      let response = await session.request(urlRequest)
+        .debugLog()
+        .validate()
+        .serializingDecodable(T.self)
+        .response
+      return response.value!
+    }
 
     let response = await session.request(
       url,

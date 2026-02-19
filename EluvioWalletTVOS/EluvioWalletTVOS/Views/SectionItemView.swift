@@ -117,9 +117,9 @@ struct SectionItemListView: View {
           propertyId: propertyId, mediaItemId: mediaId, isSearch: isSearch)
         // debugPrint("FilterList Permissions for \(mediaItem.title ?? "") ", permissions)
         if !permissions.hide {
-          mediaItem.resolvedPermission = permissions
+          mediaItem.resolvedPermissions = permissions
           filtered.append(mediaItem)
-          debugPrint("filter list mediaItem authorized? ", mediaItem.resolvedPermission?.authorized)
+          debugPrint("filter list mediaItem authorized? ", mediaItem.resolvedPermissions?.authorized)
         }
       }
     }
@@ -252,7 +252,7 @@ struct SectionMediaItemView: View {
           do {
             let viewModel = await MediaPropertyViewModel.create(mediaProperty: property)
 
-            if let permission = item.resolvedPermission {
+            if let permission = item.resolvedPermissions {
               if !permission.authorized || item.type == "item_purchase" {
                 var purchaseImage = viewModel.purchaseImage
 
@@ -411,7 +411,7 @@ struct SectionItemView: View {
   @FocusState var isFocused
 
   var permission: ResolvedPermission? {
-    return viewItem.sectionItem?.media?.resolvedPermission
+    return viewItem.sectionItem?.media?.resolvedPermissions
   }
 
   var scaleFactor = 1.0
