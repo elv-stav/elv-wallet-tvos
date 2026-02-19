@@ -56,16 +56,12 @@ struct MediaPropertyView: View {
 
       var provider = "ory"
 
-      var useAuth0 = login.settings?.use_auth0 == true
-      var disableThirdParty = login.settings?.disable_third_party_login == true
+      let useAuth0 = login.settings?.use_auth0 == true
       var domain = ""
 
       if useAuth0 {
         provider = "auth0"
-        if !disableThirdParty {
-          domain = login.settings?.auth0_domain ?? ""
-          provider = "external"
-        }
+        domain = login.settings?.auth0_domain ?? ""
       }
 
       if !provider.isEmpty {

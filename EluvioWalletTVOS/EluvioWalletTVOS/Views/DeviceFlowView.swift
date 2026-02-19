@@ -158,10 +158,8 @@ struct DeviceFlowView: View {
     debugPrint("DeviceFlowView Auth0 regenerate Code ", property.login?.settings)
     var clientId = ClientId
     var domain = Domain
-    let useAuth0 = property.login?.settings?.use_auth0 == true
-    let disableThirdParty = property.login?.settings?.disable_third_party_login == true
 
-    if useAuth0, disableThirdParty == false {
+    if property.login?.settings?.use_auth0 == true {
       clientId = property.login?.settings?.auth0_native_client_id ?? ClientId
       domain = property.login?.settings?.auth0_domain ?? Domain
       useThirdParty = true

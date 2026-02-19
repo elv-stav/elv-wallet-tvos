@@ -224,17 +224,8 @@ struct OryDeviceFlowView: View {
         account.clusterToken = clusterToken
         account.refreshToken = refreshToken
 
-        if let login = property.login {
-          var useAuth0 = login.settings?.use_auth0 == true
-          var disableThirdParty = login.settings?.disable_third_party_login == true
-
-          if useAuth0 {
-            account.type = .Auth0
-            if !disableThirdParty {
-              account.domain = login.settings?.auth0_domain ?? ""
-              account.type = .SSO
-            }
-          }
+        if property.login?.settings?.use_auth0 == true {
+          account.type = .Auth0
         }
 
         try await eluvio.signIn(account: account, property: property.id ?? "")

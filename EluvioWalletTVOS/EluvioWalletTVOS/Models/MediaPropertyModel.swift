@@ -432,8 +432,6 @@ struct LoginSettings: Codable {
   var disable_login: Bool?
   var auth0_domain: String?
 
-  var disable_third_party_login: Bool?
-
   // Deprecated. This field should no longer be considered
   var provider: String?
 
