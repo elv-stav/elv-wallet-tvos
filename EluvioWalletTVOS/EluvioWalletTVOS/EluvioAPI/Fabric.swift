@@ -1572,12 +1572,14 @@ class Fabric: ObservableObject {
     mediaPropertiesPageCache = [:]
   }
 
-  func reset() {
+  func reset() async {
     signer = nil
     resetWalletData()
 
     UserDefaults.standard.removeObject(forKey: "fabric_network")
     UserDefaults.standard.removeObject(forKey: "is_external")
+
+    try? await connect()
   }
 
   func getOptionsJsonFromHash(versionHash: String) async throws -> JSON {

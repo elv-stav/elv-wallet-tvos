@@ -144,7 +144,7 @@ struct MediaPropertyView: View {
         login(property)
       } catch {
         debugPrint("Error finding property ", error.localizedDescription)
-        eluvio.signOut()
+        await eluvio.signOut()
       }
     }
   }

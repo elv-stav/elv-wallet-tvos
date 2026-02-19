@@ -109,7 +109,9 @@ struct ProfileView: View {
         .frame(width: 1200)
 
         Button("Sign Out") {
-          eluvio.signOut()
+          Task {
+            await eluvio.signOut()
+          }
         }
       }
       .padding([.leading, .trailing, .bottom], 80)

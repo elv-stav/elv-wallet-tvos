@@ -149,9 +149,9 @@ class EluvioAPI: ObservableObject {
   }
 
   @MainActor
-  func signOut() {
+  func signOut() async {
     accountManager.signOut()
-    fabric.reset()
+    await fabric.reset()
   }
 
   /// TODO:
