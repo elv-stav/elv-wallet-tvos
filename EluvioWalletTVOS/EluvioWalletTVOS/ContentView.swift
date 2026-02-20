@@ -344,17 +344,15 @@ struct ContentView: View {
               primaryFilters: params.primaryFilters
             )
           }
-        case .sectionViewAll:
-          if let section = eluvio.pathState.section {
-            ScrollView {
-              SectionGridView(
-                propertyId: eluvio.pathState.propertyId, pageId: eluvio.pathState.pageId,
-                section: section, margin: 80, showBackground: false, topPadding: 40
-              )
-            }
-            .scrollClipDisabled()
-            .edgesIgnoringSafeArea(.all)
+        case .sectionViewAll(let params):
+          ScrollView {
+            SectionGridView(
+              propertyId: params.propertyId, pageId: params.pageId,
+              section: params.section, margin: 80, showBackground: false, topPadding: 40
+            )
           }
+          .scrollClipDisabled()
+          .edgesIgnoringSafeArea(.all)
         case .nft:
           if let nft = eluvio.pathState.nft {
             ItemDetailView(item: nft)
