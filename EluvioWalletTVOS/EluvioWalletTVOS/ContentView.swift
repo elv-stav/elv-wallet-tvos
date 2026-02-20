@@ -15,6 +15,7 @@ struct ContentView: View {
   @Environment(\.scenePhase) var scenePhase
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   var viewState: ViewState {
     return eluvio.viewState
   }
@@ -29,7 +30,6 @@ struct ContentView: View {
   @State var showPlayer: Bool = false
   @State var mediaItem: MediaItem?
   @State var playerItem: AVPlayerItem?
-  @State var playerFinished = false
   @State var showActivity = true
   @State var backLink = ""
   @State var backLinkIcon = ""
@@ -58,7 +58,6 @@ struct ContentView: View {
     nft = NFTModel()
     showPlayer = false
     mediaItem = nil
-    playerFinished = false
     showActivity = true
     showMinter = false
     showProperty = false
@@ -255,7 +254,7 @@ struct ContentView: View {
   }
 
   var body: some View {
-    NavigationStack(path: $eluvio.pathState.path) {
+    NavigationStack(path: $router.path) {
       Group {
         if eluvio.accountManager.isLoggedOut {
           DiscoverView()
@@ -281,103 +280,7 @@ struct ContentView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color.mainBackground)
       .navigationDestination(for: NavDestination.self) { destination in
-        switch destination {
-        case .property(let params):
-          MediaPropertyDetailView(propertyId: params.property.id)
-        case .html(let params):
-          QRView(url: params.url, backgroundImage: params.backgroundImage, title: params.title)
-        case .purchaseQRView(let params):
-          PurchaseView(backgroundImage: params.backgroundImage, propertyId: params.propertyId)
-        case .video:
-          if let params = eluvio.pathState.videoParams {
-            if let playerItem = params.playerItem {
-              PlayerView(
-                mediaId: params.mediaId,
-                playerItem: playerItem,
-                property: params.property,
-                title: params.title,
-                finished: $playerFinished
-              )
-            }
-          }
-        case .videoError:
-          if let params = eluvio.pathState.videoErrorParams {
-            if let mediaItem = params.mediaItem {
-              if params.type == .permission {
-                PlayerErrorView(
-                  backgroundImageUrl: params.backgroundImage, title: "The media is not available")
-              } else if params.type == .upcoming {
-                CountDownView(
-                  backgroundImageUrl: params.backgroundImage,
-                  images: params.images,
-                  title: mediaItem.title ?? "",
-                  description: mediaItem.description ?? "",
-                  infoText: params.headerString,
-                  mediaItem: mediaItem,
-                  propertyId: params.propertyId)
-              }
-            }
-          }
-        case .mediaGrid(let params):
-          ScrollView {
-            if !params.list.isEmpty {
-              SectionItemListView(
-                propertyId: params.propertyId ?? "", item: params.sectionItem, list: params.list
-              )
-              .edgesIgnoringSafeArea(([.leading, .trailing]))
-            } else if let item = eluvio.pathState.sectionItem {
-              if !eluvio.pathState.propertyId.isEmpty {
-                SectionItemListView(propertyId: eluvio.pathState.propertyId, item: item)
-                  .edgesIgnoringSafeArea([.leading, .trailing])
-              }
-            }
-          }
-          .scrollClipDisabled()
-          .edgesIgnoringSafeArea([.leading, .trailing])
-        case .gallery:
-          GalleryView(gallery: eluvio.pathState.gallery)
-        case .search:
-          if let params = eluvio.pathState.searchParams {
-            SearchView(
-              searchString: params.searchTerm,
-              propertyId: params.propertyId,
-              primaryFilters: params.primaryFilters
-            )
-          }
-        case .sectionViewAll(let params):
-          ScrollView {
-            SectionGridView(
-              propertyId: params.propertyId, pageId: params.pageId,
-              section: params.section, margin: 80, showBackground: false, topPadding: 40
-            )
-          }
-          .scrollClipDisabled()
-          .edgesIgnoringSafeArea(.all)
-        case .nft:
-          if let nft = eluvio.pathState.nft {
-            ItemDetailView(item: nft)
-          }
-        case .errorView(let msg):
-          Text(msg)
-            .font(.title)
-            .background(.black)
-            .edgesIgnoringSafeArea(.all)
-        case .imageView(let params):
-          MediaItemView(url: params.url, title: params.title)
-            .edgesIgnoringSafeArea(.all)
-        case .login(let params):
-          /*if params.type == .auth0 {
-              DeviceFlowView(property: params.property)
-          }else if params.type == .ory {*/
-          OryDeviceFlowView(property: params.property)
-        //}
-        case .progress:
-          ProgressView()
-            .edgesIgnoringSafeArea(.all)
-        case .black:
-          Color.black
-            .edgesIgnoringSafeArea(.all)
-        }
+        destination.view()
       }
       .onAppear {
         debugPrint("ContentView onAppear")
@@ -420,7 +323,7 @@ struct ContentView: View {
     .fullScreenCover(isPresented: $showPlayer, onDismiss: didFullScreenCoverDismiss) {
       [playerItem, backLink, backLinkIcon] in
       PlayerView(
-        playerItem: playerItem, seekTimeS: 0, finished: $playerFinished,
+        playerItem: playerItem, seekTimeS: 0,
         backLink: backLink, backLinkIcon: backLinkIcon
       )
     }

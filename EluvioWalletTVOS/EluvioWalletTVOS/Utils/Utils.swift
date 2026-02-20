@@ -488,6 +488,75 @@ func MakePlayerItemFromOptionsJson(
   throw RuntimeError("Error creating playerItem")
 }
 
+func ResolveMediaPlayoutInfo(
+  fabric: Fabric,
+  optionsJson: JSON?,
+  offering: String = "default"
+) throws -> VideoParams.PlayoutInfo {
+  guard let options = optionsJson else {
+    throw RuntimeError("ResolveMediaPlayoutInfo options is nil")
+  }
+
+  if options["hls-clear"].exists() {
+    let url = try fabric.getHlsPlaylistFromMediaOptions(
+      optionsJson: optionsJson, drm: "hls-clear", offering: offering)
+    return VideoParams.PlayoutInfo(hlsPlaylistUrl: url, drmType: "hls-clear")
+  } else if options["hls-aes128"].exists() {
+    let url = try fabric.getHlsPlaylistFromMediaOptions(
+      optionsJson: optionsJson, drm: "hls-aes128", offering: offering)
+    return VideoParams.PlayoutInfo(hlsPlaylistUrl: url, drmType: "hls-aes128")
+  } else if options["hls-fairplay"].exists() {
+    let licenseServer = options["hls-fairplay"]["properties"]["license_servers"][0].stringValue
+    if licenseServer.isEmpty {
+      throw RuntimeError("Error getting licenseServer")
+    }
+    let url = try fabric.getHlsPlaylistFromMediaOptions(
+      optionsJson: optionsJson, drm: "hls-fairplay", offering: offering)
+    return VideoParams.PlayoutInfo(hlsPlaylistUrl: url, drmType: "hls-fairplay", licenseServer: licenseServer)
+  } else if options["hls-sample-aes"].exists() {
+    let url = try fabric.getHlsPlaylistFromMediaOptions(
+      optionsJson: optionsJson, drm: "hls-sample-aes", offering: offering)
+    return VideoParams.PlayoutInfo(hlsPlaylistUrl: url, drmType: "hls-sample-aes")
+  }
+
+  throw RuntimeError("No available playback options \(options)")
+}
+
+func MakePlayerItemFromPlayoutInfo(
+  playoutInfo: VideoParams.PlayoutInfo,
+  fabricToken: String,
+  title: String = "",
+  description: String = "",
+  imageThumb: String = ""
+) async -> AVPlayerItem {
+  let urlAsset = AVURLAsset(url: URL(string: playoutInfo.hlsPlaylistUrl)!)
+
+  if playoutInfo.drmType == "hls-fairplay" {
+    ContentKeyManager.shared.contentKeySession.addContentKeyRecipient(urlAsset)
+    ContentKeyManager.shared.contentKeyDelegate.setDRM(
+      licenseServer: playoutInfo.licenseServer, authToken: fabricToken)
+  }
+
+  let playerItem = AVPlayerItem(asset: urlAsset)
+
+  await MainActor.run {
+    playerItem.externalMetadata.append(AVMeta(title, key: .commonKeyTitle))
+    playerItem.externalMetadata.append(AVMeta(description, key: .commonKeyDescription))
+  }
+
+  do {
+    if let url = URL(string: imageThumb) {
+      let (data, _) = try await URLSession.shared.data(from: url)
+      let image = AVMetaArtwork(value: data as NSData)
+      playerItem.externalMetadata.append(image)
+    }
+  } catch {
+    print("Error getting player info thumbnail ", error)
+  }
+
+  return playerItem
+}
+
 func MakePlayerItemFromMediaOptionsJson(
   fabric: Fabric,
   optionsJson: JSON?,
@@ -496,78 +565,11 @@ func MakePlayerItemFromMediaOptionsJson(
   description: String = "",
   imageThumb: String = ""
 ) async throws -> AVPlayerItem {
-  debugPrint("MakePlayerItemFromOptionsJson ", optionsJson)
-
-  var hlsPlaylistUrl = ""
-  var playerItem: AVPlayerItem? = nil
-
-  guard let options = optionsJson else {
-    throw RuntimeError("MakePlayerItemFromOptionsJson options is nil")
-  }
-
-  if options["hls-clear"].exists() {
-    hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(
-      optionsJson: optionsJson, drm: "hls-clear", offering: offering)
-    print("Playlist URL \(hlsPlaylistUrl)")
-    let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-    playerItem = AVPlayerItem(asset: urlAsset)
-  } else if options["hls-aes128"].exists() {
-    hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(
-      optionsJson: optionsJson, drm: "hls-aes128", offering: offering)
-    print("Playlist URL \(hlsPlaylistUrl)")
-    let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-    playerItem = AVPlayerItem(asset: urlAsset)
-  } else if options["hls-fairplay"].exists() {
-    let licenseServer = options["hls-fairplay"]["properties"]["license_servers"][0].stringValue
-
-    if licenseServer.isEmpty {
-      throw RuntimeError("Error getting licenseServer")
-    }
-    print("license_server \(licenseServer)")
-
-    hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(
-      optionsJson: optionsJson, drm: "hls-fairplay", offering: offering)
-    print("Playlist URL \(hlsPlaylistUrl)")
-
-    let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-    ContentKeyManager.shared.contentKeySession.addContentKeyRecipient(urlAsset)
-    ContentKeyManager.shared.contentKeyDelegate.setDRM(
-      licenseServer: licenseServer, authToken: fabric.fabricToken)
-    playerItem = AVPlayerItem(asset: urlAsset)
-
-  } else if options["hls-sample-aes"].exists() {
-    hlsPlaylistUrl = try fabric.getHlsPlaylistFromMediaOptions(
-      optionsJson: optionsJson, drm: "hls-sample-aes", offering: offering)
-    print("Playlist URL \(hlsPlaylistUrl)")
-    let urlAsset = AVURLAsset(url: URL(string: hlsPlaylistUrl)!)
-
-    playerItem = AVPlayerItem(asset: urlAsset)
-  } else {
-    throw RuntimeError("No available playback options \(options)")
-  }
-
-  if let player = playerItem {
-    await MainActor.run {
-      player.externalMetadata.append(AVMeta(title, key: .commonKeyTitle))
-      player.externalMetadata.append(AVMeta(description, key: .commonKeyDescription))
-    }
-
-    do {
-      if let url = URL(string: imageThumb) {
-        let (data, _) = try await URLSession.shared.data(from: url)
-        let image = AVMetaArtwork(value: data as NSData)
-        player.externalMetadata.append(image)
-      }
-    } catch {
-      print("Error getting player info thumbnail ", error)
-    }
-    return player
-  }
-
-  throw RuntimeError("Error creating playerItem")
+  let playoutInfo = try ResolveMediaPlayoutInfo(
+    fabric: fabric, optionsJson: optionsJson, offering: offering)
+  return await MakePlayerItemFromPlayoutInfo(
+    playoutInfo: playoutInfo, fabricToken: fabric.fabricToken,
+    title: title, description: description, imageThumb: imageThumb)
 }
 
 func AVMeta(_ data: String, key: AVMetadataKey) -> AVMutableMetadataItem {

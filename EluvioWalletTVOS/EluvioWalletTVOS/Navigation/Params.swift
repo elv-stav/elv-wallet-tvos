@@ -1,4 +1,4 @@
-import AVKit
+import Foundation
 
 struct ImageParams: Hashable {
   var url: String = ""
@@ -26,7 +26,7 @@ struct LoginParam: Hashable {
   var property: MediaProperty
 }
 
-struct SearchParams {
+struct SearchParams: Hashable {
   var propertyId: String = ""
   var searchTerm: String = ""
   var primaryFilters: [PrimaryFilterViewModel] = []
@@ -40,9 +40,17 @@ enum VideoErrorType: String, Hashable {
 }
 
 struct VideoParams: Hashable {
+  struct PlayoutInfo: Hashable {
+    var hlsPlaylistUrl: String
+    var drmType: String
+    var licenseServer: String = ""
+  }
+
   var mediaId: String = ""
   var title: String = ""
-  var playerItem: AVPlayerItem?
+  var description: String = ""
+  var imageThumb: String = ""
+  var playout: PlayoutInfo
   var property: MediaProperty?
 }
 

@@ -184,6 +184,7 @@ struct SectionItemListView: View {
 
 struct SectionMediaItemView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
 
   var item: MediaPropertySectionMediaItem
   var sectionItem: MediaPropertySectionItem?
@@ -243,8 +244,8 @@ struct SectionMediaItemView: View {
           debugPrint("isUpcoming ", item.isUpcoming)
           guard let property = try await eluvio.fabric.getProperty(property: propertyId) else {
             await MainActor.run {
-              _ = eluvio.pathState.path.popLast()
-              eluvio.pathState.path.append(.errorView("A problem occured."))
+              _ = router.path.popLast()
+              router.path.append(.errorView("A problem occured."))
             }
             return
           }
@@ -274,8 +275,8 @@ struct SectionMediaItemView: View {
                     pageId: permission.alternatePageId,
                     sectionItem: sectionItem,
                     mediaItem: item)
-                  _ = eluvio.pathState.path.popLast()
-                  eluvio.pathState.path.append(.purchaseQRView(params))
+                  _ = router.path.popLast()
+                  router.path.append(.purchaseQRView(params))
 
                   return
                 } else if permission.showAlternatePage {
@@ -293,13 +294,13 @@ struct SectionMediaItemView: View {
                     pageId: permission.alternatePageId,
                     sectionItem: sectionItem,
                     mediaItem: item)
-                  _ = eluvio.pathState.path.popLast()
-                  eluvio.pathState.path.append(.purchaseQRView(params))
+                  _ = router.path.popLast()
+                  router.path.append(.purchaseQRView(params))
                   return
                 }
 
-                // _ = eluvio.pathState.path.popLast()
-                eluvio.pathState.path.append(.errorView("Could not access media."))
+                // _ = router.path.popLast()
+                router.path.append(.errorView("Could not access media."))
                 return
               }
             }
@@ -315,8 +316,8 @@ struct SectionMediaItemView: View {
               if !list.isEmpty {
                 // await MainActor.run {
                 let params = MediaGridParams(propertyId: propertyId, list: list)
-                // _ = eluvio.pathState.path.popLast()
-                eluvio.pathState.path.append(.mediaGrid(params))
+                // _ = router.path.popLast()
+                router.path.append(.mediaGrid(params))
                 debugPrint("launching mediaGrid")
                 return
                 // }
@@ -326,24 +327,21 @@ struct SectionMediaItemView: View {
 
           if let type = item.media_type {
             if type.lowercased() == "video" {
-              if let link = item.media_link?["sources"]["default"] {
+              if item.media_link?["sources"]["default"].exists() == true {
                 Task {
                   do {
                     let optionsJson = try await eluvio.fabric.getMediaPlayoutOptions(
                       propertyId: propertyId, mediaId: item.id ?? "")
-                    let playerItem = try await MakePlayerItemFromMediaOptionsJson(
-                      fabric: eluvio.fabric, optionsJson: optionsJson, title: item.title ?? "",
-                      description: item.description ?? "", imageThumb: thumbnail)
-
-                    debugPrint("SectionMediaItemView play video property ", property)
+                    let playout = try ResolveMediaPlayoutInfo(
+                      fabric: eluvio.fabric, optionsJson: optionsJson)
                     let params = VideoParams(
                       mediaId: item.id ?? "",
                       title: item.title ?? "",
-                      playerItem: playerItem,
+                      description: item.description ?? "",
+                      imageThumb: thumbnail,
+                      playout: playout,
                       property: property)
-                    eluvio.pathState.videoParams = params
-                    eluvio.pathState.path.append(.video)
-
+                    router.path.append(.video(params))
                   } catch {
                     print("Error getting link url for playback ", error)
                   }
@@ -355,7 +353,7 @@ struct SectionMediaItemView: View {
                 if let file = item.media_file {
                   let url = try eluvio.fabric.getUrlFromLink(link: file, staticUrl: true)
                   let params = HtmlParams(url: url, backgroundImage: "")
-                  eluvio.pathState.path.append(.html(params))
+                  router.path.append(.html(params))
                 } else {
                   print("MediaItem has empty file for html type")
                 }
@@ -365,14 +363,14 @@ struct SectionMediaItemView: View {
             } else if type.lowercased() == "gallery" {
               debugPrint("Media Item Gallery Type ", item)
               if let gallery = item.gallery {
-                eluvio.pathState.path.append(.gallery(gallery))
+                router.path.append(.gallery(gallery))
               } else {
                 print("MediaItem has empty gallery")
               }
             } else if type.lowercased() == "image" {
-              _ = eluvio.pathState.path.popLast()
+              _ = router.path.popLast()
               let params = ImageParams(url: thumbnailFull, title: item.title ?? "")
-              eluvio.pathState.path.append(.imageView(params))
+              router.path.append(.imageView(params))
             } else {
               debugPrint("Item media_type: ", item.media_type)
               debugPrint("Item without type Item: ", item)
@@ -400,6 +398,7 @@ struct SectionMediaItemView: View {
 
 struct SectionItemView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
 
   var sectionId: String
   var pageId: String
@@ -562,12 +561,12 @@ struct SectionItemView: View {
                 guard let property = try await eluvio.fabric.getProperty(property: propertyId)
                 else {
                   await MainActor.run {
-                    _ = eluvio.pathState.path.popLast()
-                    eluvio.pathState.path.append(.errorView("A problem occured."))
+                    _ = router.path.popLast()
+                    router.path.append(.errorView("A problem occured."))
                   }
                   return
                 }
-                eluvio.pathState.path.append(.black)
+                router.path.append(.black)
 
                 var backgroundImage = ""
                 let viewModel = await MediaPropertyViewModel.create(mediaProperty: property)
@@ -621,8 +620,8 @@ struct SectionItemView: View {
                           pageId: permission.alternatePageId,
                           sectionId: sectionId,
                           sectionItem: item)
-                        _ = eluvio.pathState.path.popLast()
-                        eluvio.pathState.path.append(.purchaseQRView(params))
+                        _ = router.path.popLast()
+                        router.path.append(.purchaseQRView(params))
 
                         return
                       } else if permission.showAlternatePage {
@@ -640,13 +639,13 @@ struct SectionItemView: View {
                           pageId: permission.alternatePageId,
                           sectionId: sectionId,
                           sectionItem: item)
-                        _ = eluvio.pathState.path.popLast()
-                        eluvio.pathState.path.append(.purchaseQRView(params))
+                        _ = router.path.popLast()
+                        router.path.append(.purchaseQRView(params))
                         return
                       }
 
-                      _ = eluvio.pathState.path.popLast()
-                      eluvio.pathState.path.append(.errorView("Could not access media."))
+                      _ = router.path.popLast()
+                      router.path.append(.errorView("Could not access media."))
                       return
                     }
                   }
@@ -658,9 +657,8 @@ struct SectionItemView: View {
                       mediaItem: item.media, type: .upcoming, backgroundImage: backgroundImage,
                       images: images, headerString: mediaItem.headerString, propertyId: propertyId)
 
-                    eluvio.pathState.videoErrorParams = videoErrorParams
-                    _ = eluvio.pathState.path.popLast()
-                    eluvio.pathState.path.append(.videoError)
+                    _ = router.path.popLast()
+                    router.path.append(.videoError(videoErrorParams))
                     return
                   }
                 }
@@ -679,40 +677,36 @@ struct SectionItemView: View {
                         mediaItem: item.media, type: .permission, backgroundImage: backgroundImage,
                         images: images)
 
-                      eluvio.pathState.videoErrorParams = videoErrorParams
                       await MainActor.run {
-                        _ = eluvio.pathState.path.popLast()
-                        eluvio.pathState.path.append(.videoError)
+                        _ = router.path.popLast()
+                        router.path.append(.videoError(videoErrorParams))
                       }
                     }
 
                     do {
                       let optionsJson = try await eluvio.fabric.getMediaPlayoutOptions(
                         propertyId: propertyId, mediaId: mediaItem.media_id)
-                      debugPrint("optionsJson ", optionsJson)
-                      let playerItem = try await MakePlayerItemFromMediaOptionsJson(
-                        fabric: eluvio.fabric, optionsJson: optionsJson, title: mediaItem.title,
-                        description: mediaItem.description, imageThumb: mediaItem.thumbnail)
-
+                      let playout = try ResolveMediaPlayoutInfo(
+                        fabric: eluvio.fabric, optionsJson: optionsJson)
                       let params = VideoParams(
                         mediaId: mediaItem.media_id,
                         title: mediaItem.title,
-                        playerItem: playerItem,
+                        description: mediaItem.description,
+                        imageThumb: mediaItem.thumbnail,
+                        playout: playout,
                         property: property)
-                      eluvio.pathState.videoParams = params
                       await MainActor.run {
-                        _ = eluvio.pathState.path.popLast()
-                        eluvio.pathState.path.append(.video)
+                        _ = router.path.popLast()
+                        router.path.append(.video(params))
                       }
                     } catch {
                       print("Error getting link url for playback ", error)
                       let videoErrorParams = VideoErrorParams(
                         mediaItem: item.media, type: .permission,
                         backgroundImage: mediaItem.thumbnail)
-                      eluvio.pathState.videoErrorParams = videoErrorParams
                       await MainActor.run {
-                        _ = eluvio.pathState.path.popLast()
-                        eluvio.pathState.path.append(.videoError)
+                        _ = router.path.popLast()
+                        router.path.append(.videoError(videoErrorParams))
                       }
                     }
                   }
@@ -722,8 +716,8 @@ struct SectionItemView: View {
                     let url = mediaItem.media_file_url
                     let params = HtmlParams(url: url, backgroundImage: "")
                     await MainActor.run {
-                      _ = eluvio.pathState.path.popLast()
-                      eluvio.pathState.path.append(.html(params))
+                      _ = router.path.popLast()
+                      router.path.append(.html(params))
                     }
                   } else {
                     print("MediaItem has empty file for html type")
@@ -737,10 +731,10 @@ struct SectionItemView: View {
                     if let list = media.media {
                       if !list.isEmpty {
                         await MainActor.run {
-                          _ = eluvio.pathState.path.popLast()
+                          _ = router.path.popLast()
                           let params = MediaGridParams(
                             propertyId: propertyId, pageId: pageId, list: list, sectionItem: item)
-                          eluvio.pathState.path.append(.mediaGrid(params))
+                          router.path.append(.mediaGrid(params))
                           debugPrint("launching mediaGrid")
                         }
                       }
@@ -749,10 +743,10 @@ struct SectionItemView: View {
                     if let list = media.media_lists {
                       if !list.isEmpty {
                         await MainActor.run {
-                          _ = eluvio.pathState.path.popLast()
+                          _ = router.path.popLast()
                           let params = MediaGridParams(
                             propertyId: propertyId, pageId: pageId, list: list, sectionItem: item)
-                          eluvio.pathState.path.append(.mediaGrid(params))
+                          router.path.append(.mediaGrid(params))
                           debugPrint("launching mediaGrid")
                         }
                       }
@@ -766,8 +760,8 @@ struct SectionItemView: View {
                   debugPrint("Media Item Gallery Type ", item)
                   if let gallery = item.media?.gallery {
                     await MainActor.run {
-                      _ = eluvio.pathState.path.popLast()
-                      eluvio.pathState.path.append(.gallery(gallery))
+                      _ = router.path.popLast()
+                      router.path.append(.gallery(gallery))
                     }
                   } else {
                     print("MediaItem has empty gallery")
@@ -798,11 +792,9 @@ struct SectionItemView: View {
 
                         await MainActor.run {
                           debugPrint("Found sub property page")
-                          eluvio.pathState.property = property
-                          eluvio.pathState.propertyPage = page
                           let params = PropertyParam(property: property, pageId: page?.id ?? "main")
-                          _ = eluvio.pathState.path.popLast()
-                          eluvio.pathState.path.append(.property(params))
+                          _ = router.path.popLast()
+                          router.path.append(.property(params))
                         }
 
                       } else {
@@ -815,9 +807,9 @@ struct SectionItemView: View {
                     debugPrint("Error finding property ", item.subproperty_id)
                   }
                 } else if mediaItem.media_type.lowercased() == "image" {
-                  _ = eluvio.pathState.path.popLast()
+                  _ = router.path.popLast()
                   let params = ImageParams(url: mediaItem.thumbnailFull, title: viewItem.title)
-                  eluvio.pathState.path.append(.imageView(params))
+                  router.path.append(.imageView(params))
 
                 } else if item.type?.lowercased() == "page_link" {
                   debugPrint("page_link item: ", item)
@@ -841,11 +833,8 @@ struct SectionItemView: View {
                         if !pageId.isEmpty {
                           let param = PropertyParam(property: property, pageId: pageId)
                           debugPrint("property page params: ", param)
-                          eluvio.pathState.property = property
-                          eluvio.pathState.propertyPage = page
-
-                          _ = eluvio.pathState.path.popLast()
-                          eluvio.pathState.path.append(.property(param))
+                          _ = router.path.popLast()
+                          router.path.append(.property(param))
                         }
                       }
                       return
@@ -861,7 +850,7 @@ struct SectionItemView: View {
                 await eluvio.handleApiError(code: code, response: response, error: error)
                 await MainActor.run {
                   print("Could not get properties ", error)
-                  _ = eluvio.pathState.path.popLast()
+                  _ = router.path.popLast()
                 }
               } catch {
                 print("Error processing section Item ", error)
@@ -869,8 +858,8 @@ struct SectionItemView: View {
                   try await eluvio.refreshFabricToken()
                 } catch {}
                 await MainActor.run {
-                  _ = eluvio.pathState.path.popLast()
-                  eluvio.pathState.path.append(.errorView("Could not access media."))
+                  _ = router.path.popLast()
+                  router.path.append(.errorView("Could not access media."))
                 }
               }
             }
@@ -950,6 +939,7 @@ struct SectionItemView: View {
 
 struct SectionItemPurchaseView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
 
   var sectionItem: MediaPropertySectionItem
   var sectionId: String
@@ -1024,9 +1014,6 @@ struct SectionItemPurchaseView: View {
               sectionItemId: sectionItemId, permissionIds: permission.permissionItemIds,
               secondaryPurchaseOption: permission.secondaryPurchaseOption, authorization: auth)
             debugPrint("Item Purchase! ", url)
-            eluvio.pathState.propertyId = propertyId
-            eluvio.pathState.pageId = permission.alternatePageId
-
             var backgroundImage = ""
             if let property = try await eluvio.fabric.getProperty(property: propertyId) {
               let viewModel = await MediaPropertyViewModel.create(mediaProperty: property)
@@ -1040,7 +1027,7 @@ struct SectionItemPurchaseView: View {
               pageId: permission.alternatePageId,
               sectionId: sectionId,
               sectionItem: sectionItem)
-            eluvio.pathState.path.append(.purchaseQRView(params))
+            router.path.append(.purchaseQRView(params))
           }
         }
       } catch {

@@ -129,6 +129,7 @@ struct MediaPropertySectionGridView: View {
 struct MediaPropertyRegularSectionView: View {
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   @Namespace var SectionNamespace
   var propertyId: String
   var pageId: String
@@ -271,7 +272,7 @@ struct MediaPropertyRegularSectionView: View {
                       pageId: pageId,
                       section: section
                     )
-                    eluvio.pathState.path.append(.sectionViewAll(params))
+                    router.path.append(.sectionViewAll(params))
                   })
                   .padding(0)
                 }
@@ -431,6 +432,7 @@ struct MediaPropertyRegularSectionView: View {
 struct MediaPropertySectionBannerView: View {
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   var propertyId: String
   var pageId: String
   var margin: CGFloat = 80
@@ -473,7 +475,7 @@ struct MediaPropertySectionBannerView: View {
                         let backgroundImage = property?.image_tv?.url ?? ""
 
                         let params = HtmlParams(url: url, backgroundImage: backgroundImage)
-                        eluvio.pathState.path.append(.html(params))
+                        router.path.append(.html(params))
                       }
                     }
                   }
@@ -501,7 +503,7 @@ struct MediaPropertySectionBannerView: View {
 
                 if let url = item.url {
                   let params = HtmlParams(url: url, backgroundImage: backgroundImage)
-                  eluvio.pathState.path.append(.html(params))
+                  router.path.append(.html(params))
                 }
               }
             }

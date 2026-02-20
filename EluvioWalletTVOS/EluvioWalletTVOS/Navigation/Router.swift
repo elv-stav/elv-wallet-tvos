@@ -1,22 +1,22 @@
 import Foundation
 
 final class Router: ObservableObject {
-  @Published var routes = [Routes]()
+  @Published var path: [NavDestination] = []
 
-  func push(to route: Routes) {
-    routes.append(route)
+  func push(to destination: NavDestination) {
+    path.append(destination)
   }
 
-  func replace(with route: Routes) {
-    _ = routes.popLast()
-    routes.append(route)
+  func replace(with destination: NavDestination) {
+    _ = path.popLast()
+    path.append(destination)
   }
 
   func reset() {
-    routes = []
+    path = []
   }
 
   func navigateBack() {
-    _ = routes.popLast()
+    _ = path.popLast()
   }
 }

@@ -14,6 +14,7 @@ struct MetaMaskFlowView: View {
   @Environment(\.presentationMode) var presentationMode
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
 
   @State var url = ""
   @State var code = ""
@@ -201,10 +202,9 @@ struct MetaMaskFlowView: View {
 
     await MainActor.run {
       debugPrint("Sign in finished.")
-      let last = eluvio.pathState.path.popLast()
-      debugPrint("Popped the path state.")
+      router.navigateBack()
       let params = PropertyParam(property: newProperty!)
-      eluvio.pathState.path.append(.property(params))
+      router.path.append(.property(params))
     }
 
     timerCancellable!.cancel()

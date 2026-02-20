@@ -68,7 +68,7 @@ struct MediaPropertyView: View {
         if provider == "auth0" {
           debugPrint("Auth0 login.")
           if eluvio.accountManager.currentAccount?.type != .Auth0 {
-            eluvio.pathState.path.append(.login(LoginParam(type: .auth0, property: property)))
+            router.path.append(.login(LoginParam(type: .auth0, property: property)))
             return
           }
         } else if provider == "external" {
@@ -76,28 +76,27 @@ struct MediaPropertyView: View {
           if eluvio.accountManager.currentAccount?.type != .SSO
             || domain != eluvio.accountManager.currentAccount?.domain
           {
-            eluvio.pathState.path.append(.login(LoginParam(type: .external, property: property)))
+            router.path.append(.login(LoginParam(type: .external, property: property)))
             return
           }
         } else if provider == "ory" {
           debugPrint("Ory login.")
           if eluvio.accountManager.currentAccount?.type != .Ory {
-            eluvio.pathState.path.append(.login(LoginParam(type: .ory, property: property)))
+            router.path.append(.login(LoginParam(type: .ory, property: property)))
             return
           }
         } else {
           //Default to Ory:
           if eluvio.accountManager.currentAccount?.type != .Ory {
-            eluvio.pathState.path.append(.login(LoginParam(type: .ory, property: property)))
+            router.path.append(.login(LoginParam(type: .ory, property: property)))
             return
           }
         }
 
         if let currentAccount = eluvio.accountManager.currentAccount {
           debugPrint("Setting current account and going to page.")
-          eluvio.pathState.propertyPage = property.main_page
           let param = PropertyParam(property: property)
-          eluvio.pathState.path.append(.property(param))
+          router.path.append(.property(param))
         }
       }
     }
@@ -108,10 +107,6 @@ struct MediaPropertyView: View {
       let property = property.model
       do {
         debugPrint("propertyID clicked: ", property.id)
-
-        await MainActor.run {
-          eluvio.pathState.property = property
-        }
 
         var skipLogin = false
 
@@ -130,9 +125,8 @@ struct MediaPropertyView: View {
           login(property)
         } else {
           debugPrint("Going to property page ", property.id)
-          eluvio.pathState.propertyPage = property.main_page
           let param = PropertyParam(property: property)
-          eluvio.pathState.path.append(.property(param))
+          router.path.append(.property(param))
         }
 
       } catch (FabricError.apiError(let code, let response, let error)) {

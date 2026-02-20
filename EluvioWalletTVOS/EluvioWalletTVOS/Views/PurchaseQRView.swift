@@ -10,6 +10,7 @@ import SwiftUI
 
 struct PurchaseQRView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   var url: String
   @State var shortenedUrl: String = ""
   var cleanUrl: String {
@@ -54,7 +55,7 @@ struct PurchaseQRView: View {
             action: {
               // eluvio.fabric.TESTING = true
               eluvio.needsRefresh()
-              eluvio.pathState.path.popLast()
+              router.navigateBack()
             },
             label: {
               Text("Continue to Property")
@@ -88,7 +89,7 @@ struct PurchaseQRView: View {
 
           Button(
             action: {
-              eluvio.pathState.path.popLast()
+              router.navigateBack()
             },
             label: {
               Text("Back")

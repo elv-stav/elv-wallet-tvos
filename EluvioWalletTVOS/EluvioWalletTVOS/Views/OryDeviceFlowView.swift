@@ -17,6 +17,7 @@ struct OryDeviceFlowView: View {
   @Environment(\.presentationMode) var presentationMode
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   @State var url = ""
   @State var statusUrl: String = ""
   @State var code = ""
@@ -98,7 +99,7 @@ struct OryDeviceFlowView: View {
     .background(.thickMaterial)
     .accessibilityIdentifier("login_view")
     .task {
-      debugPrint("OryDeviceFlowView pathState ", eluvio.pathState.path)
+      debugPrint("OryDeviceFlowView path ", router.path)
       await self.regenerateCode()
     }
     .onReceive(timer) { _ in
@@ -210,7 +211,7 @@ struct OryDeviceFlowView: View {
         let login = LoginResponse(type: type, addr: addr, eth: eth, token: token)
         debugPrint("Ory signing in ")
         await MainActor.run {
-          eluvio.pathState.path.append(.progress)
+          router.path.append(.progress)
         }
 
         let account = Account()
@@ -238,10 +239,10 @@ struct OryDeviceFlowView: View {
       await MainActor.run {
         debugPrint("Sign in finished.")
 
-        eluvio.pathState.path.removeAll()
+        router.path.removeAll()
         debugPrint("Popped the path state.")
         let params = PropertyParam(property: property)
-        eluvio.pathState.path.append(.property(params))
+        router.path.append(.property(params))
 
         self.isChecking = false
       }

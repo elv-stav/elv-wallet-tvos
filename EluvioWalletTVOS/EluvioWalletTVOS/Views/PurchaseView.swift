@@ -11,6 +11,7 @@ import SwiftUI
 /// This is a simple view without a QR Code to purchase since it's against Apple's policy's
 struct PurchaseView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   @State var customDomain: String = "Eluvio Media Wallet"
 
   var backgroundImage: String = ""
@@ -40,7 +41,7 @@ struct PurchaseView: View {
         Button(
           action: {
             eluvio.needsRefresh()
-            _ = eluvio.pathState.path.popLast()
+            router.navigateBack()
           },
           label: {
             Text("Back")

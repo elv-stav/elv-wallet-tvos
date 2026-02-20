@@ -45,7 +45,6 @@ struct DiscoverView: View {
             .padding(.bottom, 40)
 
             MediaPropertiesView(properties: properties, selected: $selected)
-              .environmentObject(self.eluvio.pathState)
               .transition(.opacity)
           }
         }
@@ -98,7 +97,6 @@ struct CustomAppDiscoverView: View {
           .frame(width: 900, height: 400, alignment: .leading)
 
         MediaPropertyView(property: property, selected: $selected, isSimple: true)
-          .environmentObject(eluvio.pathState)
           .prefersDefaultFocus(in: namespace)
       }
       Spacer()

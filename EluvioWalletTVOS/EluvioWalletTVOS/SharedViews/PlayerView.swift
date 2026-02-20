@@ -45,6 +45,9 @@ struct PlayerView: View {
   var playerItem: AVPlayerItem?
   var property: MediaProperty?
   var title: String = ""
+  var videoDescription: String = ""
+  var imageThumb: String = ""
+  var playout: VideoParams.PlayoutInfo?
   let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
   @State private var newItem: Bool = false
   @State var playerImageOverlayUrl = ""
@@ -52,7 +55,7 @@ struct PlayerView: View {
   @State var finishedObserver = PlayerFinishedObserver()
   var seekTimeS: Double = 0
   @State var currentTimeS: Double = -1
-  @Binding var finished: Bool
+  var finished: Binding<Bool> = .constant(false)
   var progressCallback: ((_ progress: Double, _ currentTimeS: Double, _ durationS: Double) -> Void)?
 
   @FocusState private var focusedField: Field?
@@ -83,7 +86,7 @@ struct PlayerView: View {
     }
     .onReceive(finishedObserver.publisher) {
       print("Finished!")
-      self.finished = true
+      self.finished.wrappedValue = true
     }
     .overlay {
       VStack {
@@ -110,13 +113,21 @@ struct PlayerView: View {
       Task {
         let initTime = ((Date().now) as NSNumber)
         debugPrint("*** PlayerView onAppear() ", self.property)
-        // print("PlayerItem",self.playerItem)
-        if self.playerItem == nil {
+
+        var resolvedPlayerItem = self.playerItem
+        if resolvedPlayerItem == nil, let playout {
+          resolvedPlayerItem = await MakePlayerItemFromPlayoutInfo(
+            playoutInfo: playout, fabricToken: eluvio.fabric.fabricToken,
+            title: title, description: videoDescription, imageThumb: imageThumb)
+        }
+
+        guard let resolvedPlayerItem else {
           print("playerItem == nil")
           return
         }
-        if self.playerItem != self.player.currentItem {
-          self.player.replaceCurrentItem(with: playerItem)
+
+        if resolvedPlayerItem != self.player.currentItem {
+          self.player.replaceCurrentItem(with: resolvedPlayerItem)
           print("player.replaceCurrentItem()")
         }
 
@@ -142,7 +153,7 @@ struct PlayerView: View {
           debugPrint("UserID: ", userId)
         }
 
-        if let urlAsset = self.playerItem?.asset as? AVURLAsset {
+        if let urlAsset = resolvedPlayerItem.asset as? AVURLAsset {
           debugPrint("Playout URL: ", urlAsset.url)
           videoHostname = urlAsset.url.host() ?? ""
 
@@ -240,14 +251,14 @@ struct PlayerView: View {
 
           if player.status == .readyToPlay {
             if !audioLoaded {
-              if let group = playerItem?.asset.mediaSelectionGroup(forMediaCharacteristic: .audible)
+              if let group = player.currentItem?.asset.mediaSelectionGroup(forMediaCharacteristic: .audible)
               {
                 debugPrint("group options ", group.options)
                 debugPrint("group default option", group.defaultOption)
                 if let defaultOption = group.defaultOption {
-                  playerItem?.select(defaultOption, in: group)
+                  player.currentItem?.select(defaultOption, in: group)
                 } else {
-                  playerItem?.select(group.options.first, in: group)
+                  player.currentItem?.select(group.options.first, in: group)
                 }
               }
               audioLoaded = true

@@ -152,7 +152,6 @@ class ViewState: ObservableObject {
 
         if let currentAccount = eluvio.accountManager.currentAccount {
           debugPrint("Setting current account and going to page.")
-          eluvio.pathState.propertyPage = property.main_page
           let param = PropertyParam(property: property)
           router.push(to: .property(param))
         }

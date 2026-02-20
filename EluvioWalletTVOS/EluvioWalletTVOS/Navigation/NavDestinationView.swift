@@ -1,0 +1,86 @@
+import SwiftUI
+
+extension NavDestination {
+  @ViewBuilder
+  func view() -> some View {
+    switch self {
+    case .property(let params):
+      MediaPropertyDetailView(propertyId: params.property.id)
+    case .html(let params):
+      QRView(url: params.url, backgroundImage: params.backgroundImage, title: params.title)
+    case .purchaseQRView(let params):
+      PurchaseView(backgroundImage: params.backgroundImage, propertyId: params.propertyId)
+    case .video(let params):
+      PlayerView(
+        mediaId: params.mediaId,
+        property: params.property,
+        title: params.title,
+        videoDescription: params.description,
+        imageThumb: params.imageThumb,
+        playout: params.playout
+      )
+    case .videoError(let params):
+      if let mediaItem = params.mediaItem {
+        if params.type == .permission {
+          PlayerErrorView(
+            backgroundImageUrl: params.backgroundImage, title: "The media is not available")
+        } else if params.type == .upcoming {
+          CountDownView(
+            backgroundImageUrl: params.backgroundImage,
+            images: params.images,
+            title: mediaItem.title ?? "",
+            description: mediaItem.description ?? "",
+            infoText: params.headerString,
+            mediaItem: mediaItem,
+            propertyId: params.propertyId)
+        }
+      }
+    case .mediaGrid(let params):
+      ScrollView {
+        if !params.list.isEmpty {
+          SectionItemListView(
+            propertyId: params.propertyId ?? "", item: params.sectionItem, list: params.list
+          )
+          .edgesIgnoringSafeArea(([.leading, .trailing]))
+        }
+      }
+      .scrollClipDisabled()
+      .edgesIgnoringSafeArea([.leading, .trailing])
+    case .gallery(let items):
+      GalleryView(gallery: items)
+    case .search(let params):
+      SearchView(
+        searchString: params.searchTerm,
+        propertyId: params.propertyId,
+        primaryFilters: params.primaryFilters
+      )
+    case .sectionViewAll(let params):
+      ScrollView {
+        SectionGridView(
+          propertyId: params.propertyId, pageId: params.pageId,
+          section: params.section, margin: 80, showBackground: false, topPadding: 40
+        )
+      }
+      .scrollClipDisabled()
+      .edgesIgnoringSafeArea(.all)
+    case .nft(let nft):
+      ItemDetailView(item: nft)
+    case .errorView(let msg):
+      Text(msg)
+        .font(.title)
+        .background(.black)
+        .edgesIgnoringSafeArea(.all)
+    case .imageView(let params):
+      MediaItemView(url: params.url, title: params.title)
+        .edgesIgnoringSafeArea(.all)
+    case .login(let params):
+      OryDeviceFlowView(property: params.property)
+    case .progress:
+      ProgressView()
+        .edgesIgnoringSafeArea(.all)
+    case .black:
+      Color.black
+        .edgesIgnoringSafeArea(.all)
+    }
+  }
+}

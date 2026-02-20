@@ -9,6 +9,7 @@ import SwiftUI
 
 struct NFTView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   var nft: NFTModel = .init()
   var isForsale = false
   @State private var buttonFocus: Bool = false
@@ -93,7 +94,7 @@ struct NFTView: View {
 
   var body: some View {
     Button(action: {
-      eluvio.pathState.path.append(.nft(nft))
+      router.path.append(.nft(nft))
     }) {
       ZStack {
         Image("dark-item-top-radial").resizable()

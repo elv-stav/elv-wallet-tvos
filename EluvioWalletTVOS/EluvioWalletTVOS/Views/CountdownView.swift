@@ -145,23 +145,22 @@ struct CountDownView: View {
                       }
                     }
 
+                    var thumbnail = imageUrl
+                    if thumbnail.isEmpty && !images.isEmpty {
+                      thumbnail = images[0]
+                    }
+
                     do {
                       let optionsJson = try await eluvio.fabric.getMediaPlayoutOptions(
                         propertyId: propertyId, mediaId: mediaItem.id ?? "")
-
-                      var thumbnail = imageUrl
-                      if thumbnail.isEmpty && !images.isEmpty {
-                        thumbnail = images[0]
-                      }
-
-                      let playerItem = try await MakePlayerItemFromMediaOptionsJson(
-                        fabric: eluvio.fabric, optionsJson: optionsJson, title: title,
-                        description: description, imageThumb: thumbnail)
+                      let playout = try ResolveMediaPlayoutInfo(
+                        fabric: eluvio.fabric, optionsJson: optionsJson)
                       let params = VideoParams(
                         mediaId: mediaItem.id ?? "",
                         title: title,
-                        playerItem: playerItem)
-                      // eluvio.pathState.videoParams = params
+                        description: description,
+                        imageThumb: thumbnail,
+                        playout: playout)
 
                       await MainActor.run {
                         router.replace(with: .video(params))
@@ -169,8 +168,8 @@ struct CountDownView: View {
                     } catch {
                       print("Error getting link url for playback ", error)
                       let videoErrorParams = VideoErrorParams(
-                        mediaItem: mediaItem, type: .permission, backgroundImage: backgroundImageUrl
-                      )
+                        mediaItem: mediaItem, type: .permission,
+                        backgroundImage: backgroundImageUrl)
                       await MainActor.run {
                         router.replace(with: .videoError(videoErrorParams))
                       }

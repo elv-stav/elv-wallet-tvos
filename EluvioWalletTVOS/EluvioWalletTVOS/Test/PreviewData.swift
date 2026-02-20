@@ -296,7 +296,6 @@ enum PreviewData {
 class PreviewEluvioAPI: ObservableObject {
   @Published var accountManager: AccountManager
   @Published var fabric: Fabric
-  @Published var pathState: PathState
   @Published var viewState: ViewState
   @Published var refreshId = UUID().uuidString
   @Published var devMode: Bool = false
@@ -304,7 +303,6 @@ class PreviewEluvioAPI: ObservableObject {
   init() {
     accountManager = AccountManager()
     fabric = Fabric()
-    pathState = PathState()
     viewState = ViewState()
   }
 }

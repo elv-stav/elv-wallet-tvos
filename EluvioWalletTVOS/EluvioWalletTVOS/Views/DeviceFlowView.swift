@@ -17,6 +17,7 @@ struct DeviceFlowView: View {
   @Environment(\.presentationMode) var presentationMode
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
 
   @State var url = ""
   @State var urlComplete = ""
@@ -105,7 +106,7 @@ struct DeviceFlowView: View {
             Button(action: {
               opacity = 0
               self.presentationMode.wrappedValue.dismiss()
-              // _ = self.eluvio.pathState.path.popLast()
+              // _ = self.router.path.popLast()
             }) {
               Text("Back")
             }
@@ -278,7 +279,7 @@ struct DeviceFlowView: View {
                 return
               }
 
-              eluvio.pathState.path.append(.progress)
+              router.path.append(.progress)
 
               // We do not get the refresh token with device sign in for some reason
               let refreshToken: String = json["refresh_token"] as? String ?? ""
@@ -325,12 +326,12 @@ struct DeviceFlowView: View {
 
             await MainActor.run {
               debugPrint("Sign in finished.")
-              eluvio.pathState.path.removeAll()
+              router.path.removeAll()
               debugPrint(
                 "current Account ", eluvio.accountManager.currentAccount?.getAccountAddress() ?? "")
 
               let params = PropertyParam(property: property)
-              eluvio.pathState.path.append(.property(params))
+              router.path.append(.property(params))
               self.isChecking = false
             }
           }

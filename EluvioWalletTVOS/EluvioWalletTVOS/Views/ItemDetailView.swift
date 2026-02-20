@@ -9,9 +9,8 @@ import SwiftUI
 
 struct ItemDetailView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   @Environment(\.presentationMode) var presentationMode
-  @EnvironmentObject var pathState: PathState
-
   var item: NFTModel
   var name: String {
     item.meta.name ?? ""
@@ -86,15 +85,13 @@ struct ItemDetailView: View {
 
                     await MainActor.run {
                       debugPrint("Found sub property page")
-                      eluvio.pathState.property = property
-                      eluvio.pathState.propertyPage = page
                       let params = PropertyParam(property: property, pageId: page?.id ?? "main")
-                      eluvio.pathState.path.append(.property(params))
+                      router.path.append(.property(params))
                     }
 
                   } else {
                     debugPrint("Could not find property")
-                    // eluvio.pathState.path.append(.errorView("Could not find property."))
+                    // router.path.append(.errorView("Could not find property."))
                   }
                 }
               }) {
@@ -288,6 +285,7 @@ struct MintInfoView: View {
 
 struct ItemContractInfoView: View {
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
   var address: String
   var hash: String = ""
   var url: String {
@@ -318,7 +316,7 @@ struct ItemContractInfoView: View {
 
       Button(action: {
         let params = HtmlParams(url: url, title: "See More Info on Eluvio Lookout")
-        eluvio.pathState.path.append(.html(params))
+        router.path.append(.html(params))
       }) {
         Text("See More Info on Eluvio Lookout")
       }

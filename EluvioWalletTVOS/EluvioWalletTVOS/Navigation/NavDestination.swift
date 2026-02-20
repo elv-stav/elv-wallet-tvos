@@ -1,13 +1,15 @@
-enum Routes: Hashable {
+import Foundation
+
+enum NavDestination: Hashable {
   case property(PropertyParam)
   case video(VideoParams)
   case gallery([GalleryItem])
   case mediaGrid(MediaGridParams)
   case html(HtmlParams)
-  case search  // Uses pathState.searchParams (filter ViewModels not Hashable)
+  case search(SearchParams)
   case sectionViewAll(SectionViewAllParams)
   case nft(NFTModel)
-  case videoError(VideoErrorParams)  // Uses pathState.videoErrorParams (complex types)
+  case videoError(VideoErrorParams)
   case login(LoginParam)
   case errorView(String)
   case progress, black

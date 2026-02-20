@@ -62,6 +62,7 @@ struct MediaPropertyDetailView: View {
   @Namespace var NamespaceProperty
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
+  @EnvironmentObject var router: Router
 
   private let propertyId: String
 
@@ -175,8 +176,7 @@ struct MediaPropertyDetailView: View {
               IconButton(
                 action: {
                   let propId = activeProperty?.id ?? propertyId
-                  eluvio.pathState.searchParams = SearchParams(propertyId: propId)
-                  eluvio.pathState.path.append(.search)
+                  router.path.append(.search(SearchParams(propertyId: propId)))
                 }, iconName: "search"
               )
               .padding(.trailing, 20)

@@ -14,8 +14,8 @@ import SwiftyJSON
 class EluvioAPI: ObservableObject {
   @Published var accountManager: AccountManager = .init()
   @Published var fabric: Fabric = .init()
-  @Published var pathState: PathState = .init()
   @Published var viewState: ViewState
+  weak var router: Router?
   @Published var refreshId = UUID().uuidString
   @Published var devMode: Bool = false
   // Requested token expiration during for login.
@@ -40,7 +40,6 @@ class EluvioAPI: ObservableObject {
     accountManager = .init()
     // Use MockFabric for UI testing, real Fabric otherwise
     fabric = MockData.isEnabled ? MockFabric() : Fabric()
-    pathState = .init()
     viewState = .init()
 
     do {
@@ -52,7 +51,6 @@ class EluvioAPI: ObservableObject {
     Publishers.MergeMany(
       accountManager.objectWillChange,
       fabric.objectWillChange,
-      pathState.objectWillChange,
       viewState.objectWillChange
     )
     .sink(receiveValue: {
@@ -255,13 +253,13 @@ class EluvioAPI: ObservableObject {
         handleApiError(code: code, response: response, error: error)
         if code == 401 || code == 403 {
           await signOut()
-          pathState.path.removeAll()
+          router?.path.removeAll()
         }
         return
       } catch {
         print("Problem refreshing token ", error)
         await signOut()
-        pathState.path.removeAll()
+        router?.path.removeAll()
         return
       }
     }
